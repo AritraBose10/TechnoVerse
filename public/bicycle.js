@@ -450,7 +450,7 @@ export function buildBicycle({ design = "city", color, rimColor, detail = true }
 
 // ---------------------------------------------------------------- physics
 export function newRide(heading) {
-  return { v: 0, heading, steer: 0, lean: 0, leanVel: 0, crank: 0, roll: 0, footDown: 1, effort: 0, pedalling: false, wobble: 0, bump: 0, backing: 0, backDist: 0, rpm: 0, gearNo: 1, throttle: 0 };
+  return { v: 0, heading, steerInput: 0, steer: 0, lean: 0, leanVel: 0, crank: 0, roll: 0, footDown: 1, effort: 0, pedalling: false, wobble: 0, bump: 0, backing: 0, backDist: 0, rpm: 0, gearNo: 1, throttle: 0 };
 }
 
 /**
@@ -501,11 +501,12 @@ export function stepBike(r, input, ground, dt, spec = BIKE) {
 
   // ---- steering ----
   const speed = Math.abs(r.v);
+  // Hands and body take a moment to commit to a turn; a keyboard key is not an instant handlebar angle.
+  r.steerInput += (input.steer - r.steerInput) * (1 - Math.exp(-dt * (spec.motor ? 4.5 : 6)));
   const lock = Math.min(MAX_STEER, Math.atan((MAX_SIDE_ACCEL * L) / Math.max(speed * speed, 1e-3)));
-  const want = ground.grounded ? input.steer * lock : r.steer;
+  const want = ground.grounded ? r.steerInput * lock : r.steer;
   r.steer += Math.max(-STEER_RATE * dt, Math.min(STEER_RATE * dt, want - r.steer));
   r.steer = Math.max(-lock, Math.min(lock, r.steer));
-  if (ground.grounded) r.heading -= ((r.v * Math.tan(r.steer)) / L) * dt; // + steer turns right, heading turns clockwise
 
   // ---- balance: lean into the turn, with the lag of a real rider ----
   const turnLean = Math.atan((r.v * r.v * Math.tan(r.steer)) / (L * G)); // + leans right
@@ -519,10 +520,18 @@ export function stepBike(r, input, ground, dt, spec = BIKE) {
   const wobble = Math.sin(r.wobble) * 0.035 * slow * (1 - r.footDown); // small corrections at walking pace
   // foot down: rests on the left foot; walking it back on both feet: upright
   const target = turnLean * (1 - r.footDown) - 0.13 * r.footDown * (1 - r.backing) + wobble;
-  const k = 70; // stiffness: settles in about a quarter of a second
-  r.leanVel += (k * (target - r.lean) - 2 * 0.85 * Math.sqrt(k) * r.leanVel) * dt;
+  const k = spec.motor ? 22 : 30; // a heavy motorcycle rolls in more slowly than a bicycle
+  r.leanVel += (k * (target - r.lean) - 2 * 0.78 * Math.sqrt(k) * r.leanVel) * dt;
   r.lean += r.leanVel * dt;
   r.lean = Math.max(-0.75, Math.min(0.75, r.lean));
+  if (ground.grounded) {
+    const kinematicYaw = (r.v * Math.tan(r.steer)) / L;
+    // Above jogging pace the tyre path follows the gravity-balanced lean, not an instantaneous bar command.
+    const balancedYaw = Math.sign(r.v) * G * Math.tan(r.lean) / Math.max(speed, 0.5);
+    const balance = Math.max(0, Math.min(1, (speed - 1.2) / 1.8));
+    const blend = balance * balance * (3 - 2 * balance);
+    r.heading -= (kinematicYaw + (balancedYaw - kinematicYaw) * blend) * dt; // + input turns right
+  }
 
   // ---- drivetrain: cranks turn with the rear wheel only while pedalling (freewheel) ----
   if (spec.motor) {

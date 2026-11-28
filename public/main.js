@@ -624,8 +624,10 @@ function connect(profile) {
         chatRange = msg.chatRange;
         me = makeAvatar(msg.you);
         spawnBody(msg.you.x, 0, msg.you.z);
-        attachCharacter(me, true);
-        camYaw = msg.you.ry;
+        const restored = autoResuming ? restoreWorldState() : null;
+        const characterReady = attachCharacter(me, true);
+        if (restored?.ride) characterReady.then(() => restoreRideState(restored)).catch((err) => console.warn("Could not restore the ride", err));
+        if (!restored) camYaw = msg.you.ry;
         for (const p of msg.players) {
           const a = makeAvatar(p);
           players.set(p.id, a);
@@ -1048,10 +1050,19 @@ for (const ev of ["pointerup", "pointercancel"]) jumpBtn.addEventListener(ev, ()
 
 // ---------- Join form ----------
 const PROFILE_KEY = "tv-profile";
+const WORLD_STATE_KEY = "tv-world-state";
 let resumeProfile = null;
 try {
   const p = JSON.parse(localStorage.getItem(PROFILE_KEY));
   if (p && typeof p.name === "string" && p.name.trim() && COLORS.includes(p.color) && ["tiu", "reboot", "sof"].includes(p.shirt)) resumeProfile = p;
+} catch {}
+let resumeWorld = null;
+let pendingRideState = null;
+try {
+  const s = JSON.parse(sessionStorage.getItem(WORLD_STATE_KEY));
+  const sameProfile = resumeProfile && s?.profile?.name === resumeProfile.name && s.profile.color === resumeProfile.color && s.profile.shirt === resumeProfile.shirt;
+  const validPlace = [s?.x, s?.y, s?.z, s?.ry].every(Number.isFinite) && Math.hypot(s.x, s.z) < 10000;
+  if (s?.version === 1 && sameProfile && validPlace) resumeWorld = s;
 } catch {}
 let chosenColor = resumeProfile?.color || COLORS[Math.floor(Math.random() * COLORS.length)];
 // which T-shirt (see shirt.js): remembered on this device
@@ -1105,6 +1116,75 @@ if (resumeProfile && new URLSearchParams(location.search).get("join") !== "1") {
   $("#join").style.display = "none";
   $("#loadText").textContent = `Restoring ${resumeProfile.name}…`;
   connect(resumeProfile);
+}
+
+const RIDE_STATE_KEYS = ["v", "heading", "steerInput", "steer", "lean", "leanVel", "crank", "roll", "footDown", "effort", "wobble", "bump", "backing", "backDist", "rpm", "gearNo", "throttle"];
+function restoreWorldState() {
+  const s = resumeWorld;
+  if (!s) return null;
+  placeBody(s.x, s.y, s.z);
+  me.group.position.set(s.x, s.y, s.z);
+  me.group.rotation.y = s.ry;
+  body.vy = Number.isFinite(s.bodyVy) ? s.bodyVy : 0;
+  body.grounded = Boolean(s.grounded);
+  vel.x = Number.isFinite(s.vx) ? s.vx : 0;
+  vel.z = Number.isFinite(s.vz) ? s.vz : 0;
+  for (const key of ["vx", "vz", "heading", "stamina", "leanFwd", "leanSide", "stagger", "fallen"]) {
+    if (Number.isFinite(s.human?.[key])) human[key] = s.human[key];
+  }
+  if ([null, "prep", "air", "land"].includes(s.jump?.phase)) jumpState.phase = s.jump.phase;
+  for (const key of ["t", "dur", "depth", "crouch", "run", "launchV"]) {
+    if (Number.isFinite(s.jump?.[key])) jumpState[key] = s.jump[key];
+  }
+  jumpState.held = false;
+  pendingLaunch = 0;
+  physicsTime = 0;
+  camYaw = Number.isFinite(s.camera?.yaw) ? s.camera.yaw : s.ry;
+  camPitch = Math.max(-0.1, Math.min(1.2, Number.isFinite(s.camera?.pitch) ? s.camera.pitch : camPitch));
+  camDist = Math.max(2.5, Math.min(14, Number.isFinite(s.camera?.dist) ? s.camera.dist : camDist));
+  camNow = Math.max(0.6, Math.min(14, Number.isFinite(s.camera?.now) ? s.camera.now : camDist));
+  if (Number.isFinite(s.minutes)) setClock(s.minutes);
+  lastLocal = null;
+  lastSent = "";
+  pendingRideState = s.ride || null;
+  return s;
+}
+
+function restoreRideState(s) {
+  const saved = s.ride;
+  const bike = Number.isInteger(saved?.index) ? bikes[saved.index] : null;
+  if (!hero || !bike) return;
+  world.removeCollider(bike.collider, true);
+  unbikeObstacle(bike);
+  scene.remove(bike.stand);
+  bike.stand.remove(bike.model.group);
+  bike.model.group.rotation.set(0, 0, 0);
+  me.group.add(rideRig);
+  rideRig.position.set(0, 0, 0);
+  rideRig.add(bike.model.group, hero.model);
+  const r = newRide(s.ry);
+  for (const key of RIDE_STATE_KEYS) if (Number.isFinite(saved[key])) r[key] = saved[key];
+  r.heading = s.ry;
+  riding = { bike, r };
+  pendingRideState = null;
+  rideRig.rotation.z = -r.lean;
+  bike.model.pose({ steerAngle: r.steer, roll: r.roll, crankAngle: r.crank, kickstand: false });
+  const hung = bike.model.hung;
+  if (bike.model.spec.motor && hung) {
+    const head = hero.model.getObjectByName("Head");
+    const ref = hero.model.getObjectByName("gear-helmet");
+    if (head && ref) {
+      head.attach(hung.helmet.group);
+      hung.helmet.group.position.copy(ref.position);
+      hung.helmet.group.quaternion.copy(ref.quaternion);
+      hung.helmet.group.scale.copy(ref.scale);
+      hung.helmet.strap(true);
+      hung.strap.visible = false;
+      hero.pressHair?.(true);
+    }
+    setMotorcycleNight(daylight.state.night);
+    engine.set(r.rpm || 1300, r.throttle || 0, true);
+  }
 }
 
 // ---------- Main loop ----------
@@ -2282,6 +2362,27 @@ const lerpAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) 
 
 // driveable cars (drive.js): parked cars, the vehicle physics, the dashboard and the cameras
 const drive = createDriving({ THREE, RAPIER, scene, world, camera, traffic, worldInfo, keys, STEP, BODY_CENTRE, getHero: () => hero, getMe: () => me, playerBody: body, placeBody, logLine, getAudio: () => fxCtx || voice.ctx || null, getView: () => ({ yaw: camYaw, pitch: camPitch, dragging: Boolean(drag) }), isBusy: () => Boolean(seq || crash || riding) });
+let lastWorldSave = 0;
+function persistWorldState() {
+  if (!me || !body.rigid) return;
+  const p = me.group.position;
+  const state = {
+    version: 1,
+    profile: { name: me.name, color: me.color, shirt: me.shirt },
+    x: p.x, y: p.y, z: p.z, ry: me.group.rotation.y,
+    vx: vel.x, vz: vel.z, bodyVy: body.vy, grounded: body.grounded,
+    human: Object.fromEntries(["vx", "vz", "heading", "stamina", "leanFwd", "leanSide", "stagger", "fallen"].map((key) => [key, human[key]])),
+    jump: Object.fromEntries(["phase", "t", "dur", "depth", "crouch", "run", "launchV"].map((key) => [key, jumpState[key]])),
+    camera: { yaw: camYaw, pitch: camPitch, dist: camDist, now: camNow },
+    minutes: daylight.minutes(),
+  };
+  if (riding) {
+    state.ride = { index: bikes.indexOf(riding.bike) };
+    for (const key of RIDE_STATE_KEYS) state.ride[key] = riding.r[key];
+  } else if (pendingRideState) state.ride = pendingRideState;
+  try { sessionStorage.setItem(WORLD_STATE_KEY, JSON.stringify(state)); } catch {}
+}
+addEventListener("pagehide", persistWorldState);
 function frame() {
   requestAnimationFrame(frame);
   const rawDt = Math.min(clock.getDelta(), 0.1);
@@ -2616,6 +2717,10 @@ function afterMove(dt, now, pos) {
     updateNearby();
   }
   updateAudioPositions(camYaw);
+  if (now - lastWorldSave >= 250) {
+    lastWorldSave = now;
+    persistWorldState();
+  }
 
   // Camera follows behind and above, and moves in closer rather than passing through a wall
   const eye = { x: pos.x, y: pos.y + (riding ? 1.75 : 1.55), z: pos.z };
