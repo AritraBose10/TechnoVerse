@@ -379,8 +379,8 @@ function helmetFit(model) {
       let w = 0;
       for (let k = 0; k < 4; k++) if (inHead[comp(si, i, k)]) w += comp(sw, i, k);
       if (w < 0.5) continue;
+      // SkinnedMesh.getVertexPosition() already applies the skeleton in this Three version.
       o.getVertexPosition(i, v);
-      o.applyBoneTransform(i, v);
       v.applyMatrix4(o.matrixWorld).sub(hw);
       idx.push(i);
       pts.push(v.x, v.y, v.z);
@@ -416,7 +416,7 @@ function helmetFit(model) {
       S.premultiply(o.bindMatrixInverse).multiply(o.bindMatrix).invert();
       q.add(hw).applyMatrix4(toMesh).applyMatrix4(S);
       // keep the morph-target offset out of it: the base position moves by what the pressed point moved
-      o.getVertexPosition(i, v);
+      v.fromBufferAttribute(g.attributes.position, i);
       if (!pg) pg = g.clone();
       const pa = pg.attributes.position;
       pa.setXYZ(i, pa.getX(i) + q.x - v.x, pa.getY(i) + q.y - v.y, pa.getZ(i) + q.z - v.z);
