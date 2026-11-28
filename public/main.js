@@ -574,6 +574,7 @@ const sendMsg = (msg) => ws && ws.readyState === 1 && ws.send(JSON.stringify(msg
 
 // ---------- Entering loader (between "Enter campus" and spawning) ----------
 let joining = false;
+let autoResuming = false;
 let enTimer = 0;
 const EN_STAGES = ["Connecting to the campus…", "Finding your spot…", "Putting on your shirt…", "Stepping outside…"];
 function setEntering(on, name) {
@@ -600,6 +601,10 @@ function setEntering(on, name) {
 }
 function joinFailed(text) {
   $("#joinError").textContent = text;
+  $("#join").hidden = false;
+  $("#join").style.display = "";
+  document.body.classList.remove("playing");
+  autoResuming = false;
   setEntering(false);
 }
 
@@ -627,6 +632,7 @@ function connect(profile) {
           attachCharacter(a);
         }
         document.body.classList.add("playing"); // the canvas fades in, the join screen and its flyover go
+        if (autoResuming) { document.body.classList.remove("booting"); autoResuming = false; }
         $("#join").hidden = true;
         $("#join").style.display = "none";
         $("#hud").hidden = false;
@@ -1041,12 +1047,22 @@ jumpBtn.addEventListener("pointerdown", (e) => {
 for (const ev of ["pointerup", "pointercancel"]) jumpBtn.addEventListener(ev, () => (jumpHeld = false));
 
 // ---------- Join form ----------
-let chosenColor = COLORS[Math.floor(Math.random() * COLORS.length)];
-// which T-shirt (see shirt.js): remembered on this device
-let chosenShirt = "tiu";
+const PROFILE_KEY = "tv-profile";
+let resumeProfile = null;
 try {
-  chosenShirt = localStorage.getItem("tv-shirt") || "tiu";
+  const p = JSON.parse(localStorage.getItem(PROFILE_KEY));
+  if (p && typeof p.name === "string" && p.name.trim() && COLORS.includes(p.color) && ["tiu", "reboot", "sof"].includes(p.shirt)) resumeProfile = p;
 } catch {}
+let chosenColor = resumeProfile?.color || COLORS[Math.floor(Math.random() * COLORS.length)];
+// which T-shirt (see shirt.js): remembered on this device
+let chosenShirt = resumeProfile?.shirt || "tiu";
+try {
+  if (!resumeProfile) chosenShirt = localStorage.getItem("tv-shirt") || "tiu";
+} catch {}
+if (resumeProfile) {
+  $("#name").value = resumeProfile.name;
+  $("#dept").value = resumeProfile.dept || "";
+}
 for (const b of document.querySelectorAll("#shirts button")) {
   b.setAttribute("aria-pressed", b.dataset.shirt === chosenShirt);
   b.addEventListener("click", () => {
@@ -1076,9 +1092,20 @@ $("#joinForm").addEventListener("submit", (e) => {
   if (ws && ws.readyState <= 1) return;
   joining = true;
   $("#joinError").textContent = "";
-  setEntering(true, $("#name").value.trim());
-  connect({ name: $("#name").value, dept: $("#dept").value, color: chosenColor, shirt: chosenShirt });
+  const profile = { name: $("#name").value.trim(), dept: $("#dept").value, color: chosenColor, shirt: chosenShirt };
+  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch {}
+  setEntering(true, profile.name);
+  connect(profile);
 });
+// A refresh restores the last local profile and reconnects while assets warm up. Add ?join=1 to choose again.
+if (resumeProfile && new URLSearchParams(location.search).get("join") !== "1") {
+  joining = true;
+  autoResuming = true;
+  $("#join").hidden = true;
+  $("#join").style.display = "none";
+  $("#loadText").textContent = `Restoring ${resumeProfile.name}…`;
+  connect(resumeProfile);
+}
 
 // ---------- Main loop ----------
 const clock = new THREE.Clock();
@@ -2667,7 +2694,7 @@ let appReady = false;
     clearInterval(tipTimer);
     document.body.classList.remove("booting"); // the loader fades out, the join screen fades in
     btn.disabled = false;
-    setTimeout(() => $("#name").focus(), 400);
+    if (!resumeProfile || !joining) setTimeout(() => $("#name").focus(), 400);
   };
   Promise.all(jobs.map(([name, p]) => Promise.resolve(p).catch(() => {}).then(() => tick(`Loaded ${name}`))))
     .then(async () => {
