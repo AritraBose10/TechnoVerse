@@ -1514,6 +1514,12 @@ export function makeCharacter(kit, opts = {}) {
   let phase = Math.random(); // position in the stride, 0..1
   let moveW = 0;
   let runW = 0;
+  // A low stance foot stays at one world-space point until the animation lifts it again. The
+  // clips already match ground speed closely; this removes the last few centimetres of visible slip.
+  const stanceFeet = legs.map(() => ({ active: false, at: new THREE.Vector3() }));
+  const footGround = [null, null];
+  const footClearance = [Infinity, Infinity];
+  const clearStanceFeet = () => stanceFeet.forEach((foot) => (foot.active = false));
   let pelvisDrop = 0;
   let lean = 0;
   let lookYaw = 0;
@@ -1670,6 +1676,7 @@ export function makeCharacter(kit, opts = {}) {
 
   function ride(dt, s) {
     const r = s.ride;
+    if (!riding) { moveW = runW = 0; clearStanceFeet(); } // do not resume a stale walking blend after dismounting
     riding = true;
     actions.idle.setEffectiveWeight(1);
     actions.walk.setEffectiveWeight(0);
@@ -1785,6 +1792,7 @@ export function makeCharacter(kit, opts = {}) {
     fingersHeld = true;
   }
   function getUp(dt, g) {
+    clearStanceFeet();
     riding = false;
     sitting = false;
     for (const a of Object.values(actions)) a.setEffectiveWeight(0);
@@ -2235,6 +2243,7 @@ export function makeCharacter(kit, opts = {}) {
       pressForHelmet(model, on);
     },
     stride: { walkSpeed, runSpeed },
+    locomotion: () => ({ phase, moving: moveW, running: runW, planted: stanceFeet.map((f) => f.active) }),
     /**
      * @param dt seconds since the last frame
      * @param s  speed (m/s over the ground), grounded, turnRate (radians a second), facing (radians),
@@ -2525,16 +2534,19 @@ export function makeCharacter(kit, opts = {}) {
       }
 
       // ---- plant the feet on the real ground ----
-      if (sitting) return;
+      if (sitting) { clearStanceFeet(); return; }
       if (!s.grounded || !s.groundAt) {
+        clearStanceFeet();
         pelvisDrop += (0 - pelvisDrop) * ease(dt, 10);
         for (const leg of legs) leg.lift += (0 - leg.lift) * ease(dt, 10);
         return;
       }
       const baseY = holder.parent.getWorldPosition(v1).y;
-      const offsets = legs.map((leg) => {
+      const offsets = legs.map((leg, i) => {
         leg.foot.getWorldPosition(v2);
         const ground = s.groundAt(v2.x, v2.z, baseY + 0.7);
+        footGround[i] = ground;
+        footClearance[i] = ground === null ? Infinity : v2.y - ground;
         return ground === null ? 0 : clamp(ground - baseY, -0.4, 0.4);
       });
       const drop = clamp(Math.min(offsets[0], offsets[1], 0), -0.3, 0);
@@ -2544,12 +2556,31 @@ export function makeCharacter(kit, opts = {}) {
       const crouch = jump.crouch || 0;
       hips.position.y += pelvisDrop - crouch;
       hips.updateMatrixWorld(true);
+      const canPlant = tv && stride > 0.12 && !jump.phase;
+      const plantW = smoothstep(0.12, 0.55, stride);
       legs.forEach((leg, i) => {
         const want = Math.max(0, offsets[i] - pelvisDrop + crouch);
         leg.lift += (want - leg.lift) * (crouch > 0.005 ? 1 : ease(dt, 16));
-        if (leg.lift < 0.004) return;
         leg.foot.getWorldPosition(v2);
-        solveLeg(leg, new THREE.Vector3(v2.x, v2.y + leg.lift, v2.z));
+        const target = new THREE.Vector3(v2.x, v2.y + leg.lift, v2.z);
+        const stance = stanceFeet[i];
+        const low = footGround[i] !== null && footClearance[i] < 0.15 * height;
+        let horizontal = 0;
+        if (!canPlant || !low) stance.active = false;
+        else {
+          if (!stance.active) { stance.active = true; stance.at.copy(target); }
+          const drift = Math.hypot(target.x - stance.at.x, target.z - stance.at.z);
+          if (drift > 0.42 * height) stance.active = false; // the leg must be free before it overextends
+          else {
+            const lowW = 1 - smoothstep(0.07 * height, 0.15 * height, footClearance[i]);
+            const w = plantW * lowW;
+            const x = target.x, z = target.z;
+            target.x = lerpN(x, stance.at.x, w);
+            target.z = lerpN(z, stance.at.z, w);
+            horizontal = Math.hypot(target.x - x, target.z - z);
+          }
+        }
+        if (leg.lift >= 0.004 || horizontal >= 0.002) solveLeg(leg, target);
       });
     },
   };

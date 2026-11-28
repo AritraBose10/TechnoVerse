@@ -2957,6 +2957,7 @@ window.__tiu = {
     return a.id;
   },
   stride: () => hero && hero.stride,
+  locomotion: () => hero && hero.locomotion(),
   // run the street on its own for a while (traffic and people only), to check how it behaves
   simulate(seconds, step = 0.1) {
     const pos = me.group.position;
