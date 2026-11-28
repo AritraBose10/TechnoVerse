@@ -24,6 +24,17 @@ const lerpN = (a, b, t) => a + (b - a) * t;
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const cleanName = (n) => n.replace(/^mixamorig:?/, "");
 
+// Choose the nearest anatomically useful get-up orientation. Back and side falls recover through
+// a shoulder; only someone already face-down uses the palms-first prone route.
+export function recoveryRoute(lx, lz, spin0 = 0, lead = 1) {
+  const proneSpin = Math.atan2(-lx, -lz);
+  const fromProne = wrapAngle(spin0 - proneSpin);
+  if (Math.abs(fromProne) < 0.65) return { kind: "prone", spin: proneSpin, side: 0 };
+  const fromBack = Math.abs(Math.abs(fromProne) - Math.PI) < 0.35;
+  const side = fromBack ? (lead < 0 ? -1 : 1) : Math.sign(fromProne) || 1;
+  return { kind: "side", spin: wrapAngle(proneSpin + side * Math.PI / 2), side };
+}
+
 // Which child a bone "points at". Used to line up the two skeletons' resting poses.
 const POINTS_AT = { Hips: "Spine", Spine: "Spine1", Spine1: "Spine2", Spine2: "Neck", Neck: "Head", Head: "HeadTop_End", LeftHand: "LeftHandMiddle1", RightHand: "RightHandMiddle1" };
 
@@ -1799,19 +1810,24 @@ export function makeCharacter(kit, opts = {}) {
     }
     const t = g.t, lead = g.lead || 1;
     const L = v4.set(g.lx, 0, g.lz).normalize(); // parent frame
-    const delta = Math.atan2(-g.lx, -g.lz); // spin at which the body lies face down with its head along L
-    const roll = wrapAngle((g.spin0 || 0) - delta);
+    const route = recoveryRoute(g.lx, g.lz, g.spin0 || 0, lead);
+    g.route = route.kind;
+    const roll = wrapAngle((g.spin0 || 0) - route.spin);
     const tRoll = Math.abs(roll) > 0.35 ? 0.8 : 0;
     const u = t - tRoll;
-    const spin = u < 0 ? delta + roll * (1 - sm01(t / tRoll)) : delta;
+    const spin = u < 0 ? route.spin + roll * (1 - sm01(t / tRoll)) : route.spin;
     // g.limbs: the limb pose the fall left the body in (crash.limbs, see main.js), faded out as the hands go down;
     // applied now, while the holder still stands upright, so the whole body is then tipped as usual
     if (g.limbs && u < 0.4) {
       const k = 1 - sm01(u / 0.4), Ls = g.limbs;
-      const rightA = new THREE.Vector3(1, 0, 0).applyQuaternion(holder.parent.getWorldQuaternion(qa));
+      const parentQ = holder.parent.getWorldQuaternion(qa);
+      const rightA = new THREE.Vector3(1, 0, 0).applyQuaternion(parentQ);
+      const forwardA = new THREE.Vector3(0, 0, -1).applyQuaternion(parentQ);
       const tw = (b, ang) => { if (ang && Math.abs(ang) > 1e-3) turnInWorld(b, qc.setFromAxisAngle(rightA, ang * k)); };
+      const out = (b, ang) => { if (ang && Math.abs(ang) > 1e-3) turnInWorld(b, qc.setFromAxisAngle(forwardA, ang * k)); };
       tw(spine, (Ls.spine || 0) * 0.6); tw(chest, (Ls.spine || 0) * 0.4);
       tw(arms[0], Ls.aL); tw(arms[1], Ls.aR);
+      out(arms[0], Ls.oL); out(arms[1], -(Ls.oR || 0));
       tw(forearms[0], Ls.eL); tw(forearms[1], Ls.eR);
       tw(legs[0].up, Ls.tL); tw(legs[1].up, Ls.tR);
       tw(legs[0].knee, -(Ls.kL || 0)); tw(legs[1].knee, -(Ls.kR || 0));
@@ -1831,7 +1847,7 @@ export function makeCharacter(kit, opts = {}) {
     if (u > 1.05) { hipY = lerpN(H0 + 0.06, kneelHip, c); shY = lerpN(0.85 * GU.arm, Math.max(kneelHip + 0.02, 0.9 * GU.arm), c); }
     let elev = Math.asin(clamp((shY - hipY) / T, -1, 1)); // torso angle above the horizontal
     let ang = Math.PI / 2 - elev;
-    const handAlong = 0.75 * T; // hands planted beside the chest, a little behind the shoulders
+    const handAlong = (route.kind === "side" ? 0.58 : 0.75) * T; // a side recovery braces closer to the ribs
     let fwd = T - T * Math.cos(elev); // the shoulders stay where they lay while the chest comes up over the hands
     if (u > 1.55) {
       ang = lerpN(ang, 0.25, d);
@@ -1867,7 +1883,7 @@ export function makeCharacter(kit, opts = {}) {
     const ground = (p) => { const y = g.groundAt ? g.groundAt(p.x, p.z, p.y + 0.8) : null; return y === null || y === undefined ? O.y : clamp(y, O.y - 0.1, O.y + 0.1); };
     const turnR = (bn, angle) => { if (Math.abs(angle) > 1e-4) turnInWorld(bn, qc.setFromAxisAngle(Rw, angle)); };
     if (u < 0) {
-      // rolling over onto the front: arms drawn in, legs as they lie
+      // A back fall rolls only as far as the nearest shoulder; it never rolls onto the face.
       return;
     }
     // ---- trunk and head: the back arches as the chest comes up; the head looks ahead ----
@@ -1929,7 +1945,9 @@ export function makeCharacter(kit, opts = {}) {
       const P = GU.handsAt[i].copy(O).addScaledVector(Lw, handAlong).addScaledVector(Rw, side * (GU.half + 0.06));
       P.y = ground(P) + 0.045;
       const tgt = new THREE.Vector3().copy(g.from[i]).lerp(P, a).addScaledVector(UP, 0.1 * Math.sin(Math.PI * a) * (1 - b));
-      let w = plant;
+      const support = route.side > 0 ? 0 : 1;
+      const sideDelay = route.kind === "side" && i !== support ? sm01((u - 0.25) / 0.35) : 1;
+      let w = plant * sideDelay;
       if (isLead && kneeHand > 0) {
         const k = legs[i].knee.getWorldPosition(new THREE.Vector3()).addScaledVector(UP, 0.05).addScaledVector(Lw, -0.06);
         tgt.lerp(k, kneeHand);
@@ -2383,16 +2401,18 @@ export function makeCharacter(kit, opts = {}) {
         } else if (Math.abs(jp.toes) > 0.01) legs.forEach((leg) => turn(leg.foot, jp.toes));
       }
 
-      // ---- a scripted limb pose (the crash): rotations about the body's left-right axis, per side.
-      // s.limbs = { spine, aL, aR (arms), eL, eR (elbows), tL, tR (thighs), kL, kR (knees) }; positive swings a
-      // hanging arm or thigh forward, bends the knee back. Applied on top of whatever the mixer set this frame.
+      // ---- a scripted limb pose (the crash): forward/back plus arm abduction, per side.
+      // Positive a/t swings an arm or thigh forward; positive o moves an arm away from the ribs.
       if (s.limbs) {
         const L = s.limbs;
         const rightA = new THREE.Vector3(1, 0, 0).applyAxisAngle(UP, s.facing);
+        const forwardA = new THREE.Vector3(0, 0, -1).applyAxisAngle(UP, s.facing);
         const tw = (b, a) => { if (a && Math.abs(a) > 1e-3) turnInWorld(b, new THREE.Quaternion().setFromAxisAngle(rightA, a)); };
+        const out = (b, a) => { if (a && Math.abs(a) > 1e-3) turnInWorld(b, new THREE.Quaternion().setFromAxisAngle(forwardA, a)); };
         tw(spine, (L.spine || 0) * 0.6);
         tw(chest, (L.spine || 0) * 0.4);
         tw(arms[0], L.aL); tw(arms[1], L.aR);
+        out(arms[0], L.oL); out(arms[1], -(L.oR || 0));
         tw(forearms[0], L.eL); tw(forearms[1], L.eR);
         tw(legs[0].up, L.tL); tw(legs[1].up, L.tR);
         tw(legs[0].knee, -(L.kL || 0)); tw(legs[1].knee, -(L.kR || 0));

@@ -2028,8 +2028,8 @@ function endCrash() {
   crash = null;
   hero.update(0, { speed: 0, grounded: true, turnRate: 0, facing: me.group.rotation.y, lookAt: null, talk: 0 }); // back to a plain upright pose
 }
-const LIE0 = { spine: 0.1, aL: 0.5, aR: -0.25, eL: 0.7, eR: 0.3, tL: 0.45, tR: 0.05, kL: 0.8, kR: 0.25, head: 0 };
-const mirrorLimbs = (o, m) => (m > 0 ? o : { ...o, aL: o.aR, aR: o.aL, eL: o.eR, eR: o.eL, tL: o.tR, tR: o.tL, kL: o.kR, kR: o.kL });
+const LIE0 = { spine: 0.1, aL: 0.5, aR: -0.25, oL: 0.38, oR: 0.22, eL: 0.7, eR: 0.3, tL: 0.45, tR: 0.05, kL: 0.8, kR: 0.25, head: 0 };
+const mirrorLimbs = (o, m) => (m > 0 ? o : { ...o, aL: o.aR, aR: o.aL, oL: o.oR, oR: o.oL, eL: o.eR, eR: o.eL, tL: o.tR, tR: o.tL, kL: o.kR, kR: o.kL });
 const lerpN = (a, b, k) => a + (b - a) * k;
 // the limbs: arms reach for the ground, then are thrown wide; the head snaps on landing; the legs trail in the slide;
 // in the get-up he props on his arms, comes to his knees and stands
@@ -2040,11 +2040,12 @@ function crashLimbs(c) {
     const k = Math.min(1, c.t / c.tFall);
     const amp = c.stumble ? 0.5 : 1;
     const fl = Math.sin(c.t * c.vr.rate + c.vr.phase);
-    const reach = 1 - smooth01((k - 0.15) / 0.45); // arms forward at first, to break the fall
+    const brace = smooth01((k - 0.03) / 0.45); // bent, asymmetric protection rather than locked elbows at shoulder height
     const air = {
       spine: -0.15 * k,
-      aL: (1.5 * reach + (1.0 + 0.6 * fl) * (1 - reach)) * amp, aR: (1.5 * reach + (1.0 - 0.6 * fl) * (1 - reach)) * amp,
-      eL: 0.3 + 0.3 * (1 - reach), eR: 0.3 + 0.3 * (1 - reach),
+      aL: (0.12 + 0.72 * brace + 0.14 * fl) * amp, aR: (0.16 + 0.64 * brace - 0.12 * fl) * amp,
+      oL: (0.06 + 0.34 * brace + 0.08 * fl) * amp, oR: (0.08 + 0.26 * brace - 0.06 * fl) * amp,
+      eL: (0.16 + 0.68 * brace + 0.08 * fl) * amp, eR: (0.18 + 0.62 * brace - 0.06 * fl) * amp,
       tL: (0.6 - 0.5 * fl) * amp, tR: (0.1 + 0.5 * fl) * amp, kL: (0.5 + 0.3 * fl) * amp, kR: (0.4 - 0.3 * fl) * amp,
       head: -0.3 * k,
     };
@@ -2064,8 +2065,8 @@ function crashLimbs(c) {
     const kneel = smooth01((k - 0.3) / 0.2) * (1 - smooth01((k - 0.65) / 0.3));
     const prop = smooth01(k / 0.2) * (1 - smooth01((k - 0.35) / 0.2));
     const base = Math.max(0, 1 - k / 0.25);
-    const tuck = { spine: -0.45, aL: 0.9, aR: 0.9, eL: 0.3, eR: 0.3, tL: 1.1, tR: 1.0, kL: 1.9, kR: 1.7, head: 0.1 };
-    const push = { spine: 0, aL: 0.6, aR: 0.6, eL: 0.1, eR: 0.1, tL: 0, tR: 0, kL: 0, kR: 0, head: 0 };
+    const tuck = { spine: -0.45, aL: 0.9, aR: 0.9, oL: 0.2, oR: 0.2, eL: 0.3, eR: 0.3, tL: 1.1, tR: 1.0, kL: 1.9, kR: 1.7, head: 0.1 };
+    const push = { spine: 0, aL: 0.6, aR: 0.6, oL: 0.08, oR: 0.08, eL: 0.1, eR: 0.1, tL: 0, tR: 0, kL: 0, kR: 0, head: 0 };
     for (const key in LIE) out[key] = LIE[key] * base + tuck[key] * kneel + push[key] * prop;
   }
   return out;
@@ -2174,7 +2175,7 @@ function crashFrame(dt) {
   } else if (hero.getUpSupported) {
     // up off the ground by planting the hands and stepping the feet (character.js getUp); it places the body itself
     c.pt += dt;
-    c.gu ||= { t: 0, lx: c.lx, lz: c.lz, spin0: c.spin0, lead: c.vr.mirror || 1, floor: 0, groundAt };
+    c.gu ||= { t: 0, lx: c.lx, lz: c.lz, spin0: c.spin0, lead: c.vr.mirror || 1, floor: 0, groundAt, limbs: crashLimbs(c) };
     c.gu.t = c.pt;
     c.angle = -1;
     hero.update(dt, { speed: 0, grounded: true, turnRate: 0, facing: me.group.rotation.y, lookAt: null, talk: 0, getUp: c.gu });
@@ -2880,7 +2881,7 @@ window.__tiu = {
   crashStep(dt = 1 / 30) {
     if (crash && hero) crashFrame(dt);
     const c = crash;
-    return c ? { phase: c.phase, t: +c.t.toFixed(3), pt: +c.pt.toFixed(3), lx: c.lx, lz: c.lz, floor: c.floor, spin: c.spin, spin0: c.spin0, lead: c.vr.mirror, done: false } : { done: true };
+    return c ? { phase: c.phase, t: +c.t.toFixed(3), pt: +c.pt.toFixed(3), lx: c.lx, lz: c.lz, floor: c.floor, spin: c.spin, spin0: c.spin0, lead: c.vr.mirror, route: c.gu?.route || null, done: false } : { done: true };
   },
   rideStep(dt = 1 / 30) {
     if (riding && hero) rideFrame(dt);
