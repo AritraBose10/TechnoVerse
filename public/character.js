@@ -11,6 +11,7 @@ import * as THREE from "three";
 import { makeHelmet, fitHelmet, pressUnder } from "/helmet.js";
 import { rebootPrints } from "/shirt.js";
 import { GLTFLoader } from "/vendor/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "/vendor/jsm/libs/meshopt_decoder.module.js";
 import { clone as cloneSkinned } from "/vendor/jsm/utils/SkeletonUtils.js";
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -675,6 +676,7 @@ export function loadCharacterKit(renderer) {
 }
 
 const gltfLoader = new GLTFLoader();
+gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 let animsPromise = null;
 const CRASH_CLIPS = []; // the fall is procedural now (hero.applyTip); the Mixamo clips came out crooked on this rig
 const loadAnims = () =>
@@ -721,8 +723,9 @@ async function buildKit(renderer) {
  * eyeBlink / jawOpen / mouthSmile shape keys. The polo and its prints are part of the file.
  */
 const avatarCache = {};
-export function loadAvatarBody(renderer, url) {
-  return (avatarCache[url] ||= (async () => {
+export function loadAvatarBody(renderer, url, { detail = false } = {}) {
+  const cacheKey = `${url}:${detail ? "detail" : "normal"}`;
+  return (avatarCache[cacheKey] ||= (async () => {
     const [g, anims] = await Promise.all([gltfLoader.loadAsync(url), loadAnims()]);
     const model = g.scene;
     const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -732,9 +735,10 @@ export function loadAvatarBody(renderer, url) {
       o.receiveShadow = true;
       o.frustumCulled = false;
       // Parts nobody sees from a third-person camera cost two skinned draws each (view and sun shadow): drop them.
-      if (/^(Underwear|Teeth|Tongue|EyeShadow|EyeTearLine)$/.test(o.name)) { o.visible = false; o.castShadow = false; return; }
+      const hidden = detail ? /^(Underwear)$/ : /^(Underwear|Teeth|Tongue|EyeShadow|EyeTearLine)$/;
+      if (hidden.test(o.name)) { o.visible = false; o.castShadow = false; return; }
       // The file's sheen/specular extensions make physical materials (a much heavier shader on an iGPU): plain standard ones look the same at this distance.
-      if (o.material.isMeshPhysicalMaterial) {
+      if (!detail && o.material.isMeshPhysicalMaterial) {
         const p = o.material;
         const s = new THREE.MeshStandardMaterial({ name: p.name, color: p.color, map: p.map, normalMap: p.normalMap, normalScale: p.normalScale, roughness: p.roughness, roughnessMap: p.roughnessMap, metalness: 0, alphaMap: p.alphaMap, transparent: p.transparent, opacity: p.opacity, alphaTest: p.alphaTest, side: p.side, depthWrite: p.depthWrite });
         o.material = s;
@@ -1490,6 +1494,8 @@ export function makeCharacter(kit, opts = {}) {
   };
   // ---------- per-frame state ----------
   let phase = Math.random(); // position in the stride, 0..1
+  let moveW = 0;
+  let runW = 0;
   let pelvisDrop = 0;
   let lean = 0;
   let lookYaw = 0;
@@ -1537,9 +1543,10 @@ export function makeCharacter(kit, opts = {}) {
     const lab = a.distanceTo(b);
     const lcb = b.distanceTo(c);
     const lat = clamp(a.distanceTo(target), 0.05, lab + lcb - 0.004);
-    const ac = v1.copy(c).sub(a).normalize();
-    const ab = v2.copy(b).sub(a).normalize();
-    const at = v3.copy(target).sub(a).normalize();
+    // Callers often use the shared scratch vectors as targets; never mutate the target here.
+    const ac = c.clone().sub(a).normalize();
+    const ab = b.clone().sub(a).normalize();
+    const at = target.clone().sub(a).normalize();
     const hipNow = Math.acos(clamp(ac.dot(ab), -1, 1));
     const kneeNow = Math.acos(clamp(new THREE.Vector3().copy(a).sub(b).normalize().dot(new THREE.Vector3().copy(c).sub(b).normalize()), -1, 1));
     const swing = Math.acos(clamp(ac.dot(at), -1, 1));
@@ -1691,6 +1698,7 @@ export function makeCharacter(kit, opts = {}) {
       const reach = want ? v3.copy(want) : v3.copy(i === 0 ? r.gripL : r.gripR).addScaledVector(r.back, 0.05).addScaledVector(r.up, 0.02);
       const elbowPole = arm.getWorldPosition(v4).lerp(reach, 0.5).addScaledVector(r.right, side * pOut).addScaledVector(r.up, -pDown).addScaledVector(r.back, pBack);
       solveChain(arm, forearms[i], hands[i], reach, elbowPole);
+      solveChain(arm, forearms[i], hands[i], reach, elbowPole);
       if (!want) gripHand(i, r, i === 0 ? r.gripR : r.gripL);
     });
     // legs: knees forward, ankles over the pedals (ball of the foot on the pedal)
@@ -1713,6 +1721,7 @@ export function makeCharacter(kit, opts = {}) {
         g.addScaledVector(r.up, 0.07 * Math.max(0, Math.cos(ph)));
         onPedal.lerp(g, back);
       } else if (i === 0 && r.footDown > 0.01) onPedal.lerp(r.groundL, r.footDown);
+      solveChain(leg.up, leg.knee, leg.foot, onPedal);
       solveChain(leg.up, leg.knee, leg.foot, onPedal);
       // foot angle: flat, with the toes dipping a little through the down-stroke (ankling)
       leg.foot.quaternion.copy(leg.knee.getWorldQuaternion(qa).invert()).multiply(footFlat[i]);
@@ -1952,8 +1961,20 @@ export function makeCharacter(kit, opts = {}) {
       const foot = v3.copy(sit.seat).addScaledVector(fwdW, (sit.reach || 0.42) * height).addScaledVector(rightW, (i === 0 ? -1 : 1) * 0.12);
       foot.y = sit.floor + 0.085 * height;
       solveChain(leg.up, leg.knee, leg.foot, foot);
+      solveChain(leg.up, leg.knee, leg.foot, foot);
       leg.foot.quaternion.copy(leg.knee.getWorldQuaternion(qa).invert()).multiply(footFlat[i]);
       leg.foot.updateMatrixWorld(true);
+    });
+    // With no stronger gesture, the wrists rest naturally on the middle of each thigh.
+    if (sit.hands !== false) arms.forEach((arm, i) => {
+      const hip = legs[i].up.getWorldPosition(v1);
+      const knee = legs[i].knee.getWorldPosition(v2);
+      const wrist = v3.copy(hip).lerp(knee, 0.58).addScaledVector(UP, 0.07 * height);
+      const shoulder = arm.getWorldPosition(v4);
+      const elbowPole = shoulder.clone().lerp(wrist, 0.5).addScaledVector(rightW, (i === 0 ? -1 : 1) * 0.16).addScaledVector(UP, 0.08);
+      solveChain(arm, forearms[i], hands[i], wrist, elbowPole);
+      solveChain(arm, forearms[i], hands[i], wrist, elbowPole);
+      orientHand(i, fwdW, new THREE.Vector3(0, -1, 0), [0.08, 0.12, 0.08]);
     });
   }
 
@@ -2248,8 +2269,12 @@ export function makeCharacter(kit, opts = {}) {
       }
       const jump = s.jump || {};
       // ---- walking and running, blended by speed ----
-      const moving = smoothstep(0.1, 0.9, s.speed);
-      const running = smoothstep(walkSpeed * 1.6, runSpeed * 0.85, s.speed);
+      const targetMoving = smoothstep(0.1, 0.9, s.speed);
+      const targetRunning = smoothstep(walkSpeed * 1.6, runSpeed * 0.85, s.speed);
+      moveW = dt > 0 ? moveW + (targetMoving - moveW) * ease(dt, targetMoving > moveW ? 10 : 14) : targetMoving;
+      runW = dt > 0 ? runW + (targetRunning - runW) * ease(dt, 7) : targetRunning;
+      const moving = moveW;
+      const running = runW;
       // A standing jump is two-footed: the legs come together (idle stance) rather than mid-stride.
       const together = jump.phase && jump.phase !== "land" ? 1 - (jump.run || 0) : 0;
       const stride = moving * (1 - together);

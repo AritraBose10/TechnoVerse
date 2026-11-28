@@ -421,14 +421,19 @@ const playerKitLoading = loadCrowdBody(renderer, "/models/people/Male_Adult_16.g
 });
 // The TechnoVerse avatars (one per polo). The Reboot shirt has no avatar yet, so it keeps the older body.
 const AVATARS = { tiu: "/models/avatars/avatar_tiu.glb", sof: "/models/avatars/avatar_sof.glb" };
+const HERO_AVATARS = { tiu: "/models/avatars/avatar_tiu_hero.glb", sof: "/models/avatars/avatar_sof_hero.glb" };
 const avatarKits = {};
-// Off by default: the crowd's Rocketbox bodies look better at game distance and cost less. Try the avatars with ?avatar=1
-const USE_AVATARS = new URLSearchParams(location.search).has("avatar");
+const heroAvatarKits = {};
+// TechnoVerse avatars are the default; ?avatar=0 keeps the Rocketbox fallback available for comparisons.
+const USE_AVATARS = new URLSearchParams(location.search).get("avatar") !== "0";
 const avatarKit = (shirt) =>
   USE_AVATARS && AVATARS[shirt] ? (avatarKits[shirt] ||= loadAvatarBody(renderer, AVATARS[shirt]).catch((err) => { console.warn("Could not load the avatar", shirt, err); return null; })) : Promise.resolve(null);
+const heroAvatarKit = (shirt) =>
+  USE_AVATARS && HERO_AVATARS[shirt] ? (heroAvatarKits[shirt] ||= loadAvatarBody(renderer, HERO_AVATARS[shirt], { detail: true }).catch((err) => { console.warn("Could not load the detailed avatar", shirt, err); return null; })) : Promise.resolve(null);
 const avatarLoading = avatarKit("tiu"); // the first screen's default
 async function attachCharacter(a, mine = false) {
-  const kit = (await avatarKit(a.shirt)) || (await playerKitLoading) || (await kitLoading);
+  // The local body stays close to the camera, so it earns the denser mesh and physical materials.
+  const kit = (mine && (await heroAvatarKit(a.shirt))) || (await avatarKit(a.shirt)) || (await playerKitLoading) || (await kitLoading);
   if (!kit || a.removed) return;
   const polo = kit.kind === "rocketbox" ? await loadPolo(a.shirt) : null;
   if (a.removed) return;
