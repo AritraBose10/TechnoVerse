@@ -419,9 +419,9 @@ const playerKitLoading = loadCrowdBody(renderer, "/models/people/Male_Adult_16.g
   console.warn("Could not load the player body; using the older one.", err);
   return null;
 });
-// The TechnoVerse avatars (one per polo). The Reboot shirt has no avatar yet, so it keeps the older body.
-const AVATARS = { tiu: "/models/avatars/avatar_tiu.glb", sof: "/models/avatars/avatar_sof.glb" };
-const HERO_AVATARS = { tiu: "/models/avatars/avatar_tiu_hero.glb", sof: "/models/avatars/avatar_sof_hero.glb" };
+// Reboot uses the black SoF body with its decal hidden until it gets a dedicated artist export.
+const AVATARS = { tiu: "/models/avatars/avatar_tiu.glb", sof: "/models/avatars/avatar_sof.glb", reboot: "/models/avatars/avatar_sof.glb" };
+const HERO_AVATARS = { tiu: "/models/avatars/avatar_tiu_hero.glb", sof: "/models/avatars/avatar_sof_hero.glb", reboot: "/models/avatars/avatar_sof_hero.glb" };
 const avatarKits = {};
 const heroAvatarKits = {};
 // TechnoVerse avatars are the default; ?avatar=0 keeps the Rocketbox fallback available for comparisons.

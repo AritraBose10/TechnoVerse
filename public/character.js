@@ -1373,6 +1373,7 @@ export function makeCharacter(kit, opts = {}) {
   const faces = []; // meshes that carry the face controls
   const lidMeshes = [];
   const jawMeshes = [];
+  const innerMouthMeshes = [];
   const bodyMeshes = []; // the body's own meshes (before clothes and gear are added), for the distance LOD
   model.traverse((o) => {
     if (!o.isMesh) return;
@@ -1381,12 +1382,18 @@ export function makeCharacter(kit, opts = {}) {
     if (o.morphTargetDictionary && "mouthSmile" in o.morphTargetDictionary) faces.push(o);
     if (o.morphTargetDictionary && "eyeBlink" in o.morphTargetDictionary) lidMeshes.push(o); // the TechnoVerse avatar: body, lashes
     if (o.morphTargetDictionary && "jawOpen" in o.morphTargetDictionary) jawMeshes.push(o); // body, teeth, tongue
+    if (kit.kind === "tv" && /^(Teeth|Tongue)$/.test(o.name)) { innerMouthMeshes.push(o); o.visible = false; }
+    for (const name of ["mouthSmile", "eyeBlink", "jawOpen", "mouthOpen"]) {
+      const i = o.morphTargetDictionary?.[name];
+      if (i !== undefined) o.morphTargetInfluences[i] = 0;
+    }
   });
   const look = opts.look || {};
   const rocketbox = kit.kind === "rocketbox";
   const tv = kit.kind === "tv"; // the TechnoVerse avatar: already dressed
   if (tv) {
     // the polo is the one this avatar was made in; the swatch tints nothing here
+    if (opts.shirt === "reboot") model.traverse((o) => { if (o.isMesh && /^Decal_/.test(o.name)) o.visible = false; });
   } else if (opts.uniform && rocketbox) {
     if (opts.polo) attachPolo(model, opts.polo);
     else dressRocketboxShirt(model, opts.shirt);
@@ -1604,6 +1611,7 @@ export function makeCharacter(kit, opts = {}) {
   // they looked like they were resting on it. Turn the wrist (fingers along the bike, palm down and a little
   // inward) and curl the four fingers about their local X axis (checked: X+ closes the fist on both hands).
   const fingerSets = ["Left", "Right"].map((S) => ["Index", "Middle", "Ring", "Pinky"].map((f) => [1, 2, 3].map((n) => bone(`${S}Hand${f}${n}`))));
+  const thumbSets = ["Left", "Right"].map((S) => [1, 2, 3].map((n) => bone(`${S}HandThumb${n}`)));
   const gripBasis = tv && fingerSets.every((set) => set.every((f) => f.every(Boolean))) ? [0, 1].map((i) => {
     model.updateMatrixWorld(true);
     const h = hands[i], inv = h.getWorldQuaternion(new THREE.Quaternion()).invert();
@@ -1615,6 +1623,13 @@ export function makeCharacter(kit, opts = {}) {
     return { f: F.applyQuaternion(inv), n: N.applyQuaternion(inv) };
   }) : null;
   const fingerRest = fingerSets.map((set) => set.map((f) => f.map((b) => b && b.quaternion.clone())));
+  const thumbRest = thumbSets.map((set) => set.map((b) => b && b.quaternion.clone()));
+  const relaxFinger = [-0.22, -0.35, -0.25];
+  const relaxThumb = [-0.1, -0.16, -0.1];
+  const relaxHands = () => {
+    fingerSets.forEach((set, i) => set.forEach((finger, fi) => finger.forEach((b, j) => b && b.quaternion.copy(fingerRest[i][fi][j]).multiply(gq.tq.setFromAxisAngle(gq.ax, relaxFinger[j])))));
+    thumbSets.forEach((set, i) => set.forEach((b, j) => b && b.quaternion.copy(thumbRest[i][j]).multiply(gq.tq.setFromAxisAngle(gq.ax, relaxThumb[j]))));
+  };
   let fingersCurled = false;
   let fingersHeld = false;
   const gq = { cur: new THREE.Quaternion(), pq: new THREE.Quaternion(), m0: new THREE.Matrix4(), m1: new THREE.Matrix4(), tq: new THREE.Quaternion(), ax: new THREE.Vector3(1, 0, 0) };
@@ -2226,10 +2241,7 @@ export function makeCharacter(kit, opts = {}) {
     update(dt, s) {
       fingersHeld = false;
       this.updateBody(dt, s);
-      if (fingersCurled && !fingersHeld) {
-        fingersCurled = false; // off the grips: fingers back to rest (the clips may not key them)
-        fingerSets.forEach((set, i) => set.forEach((f, fi) => f.forEach((b, j) => b && b.quaternion.copy(fingerRest[i][fi][j]))));
-      }
+      if (!fingersHeld) { fingersCurled = false; relaxHands(); }
       secondary(dt);
     },
     /** the hair and polo spring bones of the TechnoVerse avatars (0 on every other body) */
@@ -2446,6 +2458,7 @@ export function makeCharacter(kit, opts = {}) {
         const open = clamp(mouth * 0.5 + fx.jaw * 3, 0, 1);
         for (const m of lidMeshes) m.morphTargetInfluences[m.morphTargetDictionary.eyeBlink] = shut;
         for (const m of jawMeshes) m.morphTargetInfluences[m.morphTargetDictionary.jawOpen] = open;
+        for (const m of innerMouthMeshes) m.visible = open > 0.035;
       }
       // ---- expression, blinking, and the jaw moving with speech ----
       if (jawAxis) {
