@@ -1132,6 +1132,7 @@ function restoreWorldState() {
   for (const key of ["vx", "vz", "heading", "stamina", "leanFwd", "leanSide", "stagger", "fallen"]) {
     if (Number.isFinite(s.human?.[key])) human[key] = s.human[key];
   }
+  if (typeof s.human?.pivoting === "boolean") human.pivoting = s.human.pivoting;
   if ([null, "prep", "air", "land"].includes(s.jump?.phase)) jumpState.phase = s.jump.phase;
   for (const key of ["t", "dur", "depth", "crouch", "run", "launchV"]) {
     if (Number.isFinite(s.jump?.[key])) jumpState[key] = s.jump[key];
@@ -2371,7 +2372,7 @@ function persistWorldState() {
     profile: { name: me.name, color: me.color, shirt: me.shirt },
     x: p.x, y: p.y, z: p.z, ry: me.group.rotation.y,
     vx: vel.x, vz: vel.z, bodyVy: body.vy, grounded: body.grounded,
-    human: Object.fromEntries(["vx", "vz", "heading", "stamina", "leanFwd", "leanSide", "stagger", "fallen"].map((key) => [key, human[key]])),
+    human: Object.fromEntries(["vx", "vz", "heading", "stamina", "leanFwd", "leanSide", "stagger", "fallen", "pivoting"].map((key) => [key, human[key]])),
     jump: Object.fromEntries(["phase", "t", "dur", "depth", "crouch", "run", "launchV"].map((key) => [key, jumpState[key]])),
     camera: { yaw: camYaw, pitch: camPitch, dist: camDist, now: camNow },
     minutes: daylight.minutes(),

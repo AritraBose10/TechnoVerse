@@ -41,7 +41,7 @@ export const HUMAN = {
   brakeRun: 6.0, // m/s^2 stopping from a run (a few hard steps)
   lateralWalk: 2.5, // m/s^2 sideways, turning at a walk
   lateralRun: 4.0, // m/s^2 sideways, turning at a run
-  pivotRate: 6.0, // rad/s, turning on the spot
+  pivotRate: 3.2, // rad/s, a quick planted-foot turn without spinning over the ankles
   sprintSeconds: 18, // how long a fresh sprint lasts
   recoverSeconds: 30, // walking time to recover fully
 };
@@ -57,7 +57,8 @@ export function newHuman(heading = 0) {
     leanSide: 0, // radians, + leaning right
     stagger: 0, // seconds of staggering left
     fallen: 0, // seconds lying left (0 = on their feet)
-    state: "stand", // stand | walk | run | stagger | fallen
+    pivoting: false, // stop and turn the feet before reversing direction
+    state: "stand", // stand | turn | walk | run | stagger | fallen
   };
 }
 
@@ -82,6 +83,7 @@ export function stepHuman(h, input, ground, dt) {
 
   // ---- lying down after a fall: no control until back on their feet ----
   if (h.fallen > 0) {
+    h.pivoting = false;
     h.fallen -= dt;
     const slow = Math.max(0, 1 - (mu * G * dt) / Math.max(speed, 1e-3)); // sliding to a stop
     h.vx *= slow;
@@ -105,6 +107,15 @@ export function stepHuman(h, input, ground, dt) {
     wx = (input.x / Math.hypot(input.x, input.z)) * top * len;
     wz = (input.z / Math.hypot(input.x, input.z)) * top * len;
   }
+
+  // A person cannot instantly walk through their own back. Brake, turn the feet and hips, then
+  // step off in the new direction; hysteresis prevents switching between pivoting and walking.
+  const wishHeading = len > 0.05 ? Math.atan2(-input.x, -input.z) : h.heading;
+  const headingError = wrap(wishHeading - h.heading);
+  if (!ground.grounded || h.stagger > 0 || len <= 0.05 || speed > 0.55) h.pivoting = false;
+  else if (Math.abs(headingError) > 1.75) h.pivoting = true;
+  else if (h.pivoting && Math.abs(headingError) < 0.12) h.pivoting = false;
+  if (h.pivoting) wx = wz = 0;
 
   // ---- staggering after a push: the legs chase the body, the wish is mostly ignored ----
   if (h.stagger > 0) {
@@ -168,12 +179,15 @@ export function stepHuman(h, input, ground, dt) {
 
   // ---- facing: pivot when slow, follow the curve when moving ----
   const sp = Math.hypot(h.vx, h.vz);
-  if (sp > 0.2 && h.stagger <= 0) {
+  if (h.pivoting && sp < 0.12) {
+    const d = wrap(wishHeading - h.heading);
+    h.heading += clamp(d, -H.pivotRate * dt, H.pivotRate * dt);
+  } else if (sp > 0.2 && h.stagger <= 0) {
     const want = Math.atan2(-h.vx, -h.vz);
     const rate = Math.max(1.5, Math.min(H.pivotRate, (H.lateralWalk + (H.lateralRun - H.lateralWalk) * runK) / Math.max(sp, 0.3) + 2.5));
     const d = wrap(want - h.heading);
     h.heading += clamp(d, -rate * dt, rate * dt);
-  } else if (len > 0.05 && sp <= 0.2) {
+  } else if (!h.pivoting && len > 0.05 && sp <= 0.2) {
     // turning on the spot toward where they want to go
     const want = Math.atan2(-input.x, -input.z);
     const d = wrap(want - h.heading);
@@ -189,7 +203,7 @@ export function stepHuman(h, input, ground, dt) {
   h.leanFwd += (clamp(Math.atan(aFwd / G), -0.35, 0.35) - h.leanFwd) * k;
   h.leanSide += (clamp(Math.atan(aRight / G), -0.35, 0.35) - h.leanSide) * k;
 
-  h.state = h.stagger > 0 ? "stagger" : sp < 0.1 ? "stand" : sp > H.walk * 1.3 ? "run" : "walk";
+  h.state = h.stagger > 0 ? "stagger" : h.pivoting ? "turn" : sp < 0.1 ? "stand" : sp > H.walk * 1.3 ? "run" : "walk";
   return { vx: h.vx, vz: h.vz };
 }
 

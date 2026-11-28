@@ -2281,7 +2281,8 @@ export function makeCharacter(kit, opts = {}) {
       }
       const jump = s.jump || {};
       // ---- walking and running, blended by speed ----
-      const targetMoving = smoothstep(0.1, 0.9, s.speed);
+      const pivot = (1 - smoothstep(0.15, 0.45, s.speed)) * smoothstep(0.35, 2.5, Math.abs(s.turnRate || 0));
+      const targetMoving = Math.max(smoothstep(0.1, 0.9, s.speed), pivot * 0.85);
       const targetRunning = smoothstep(walkSpeed * 1.6, runSpeed * 0.85, s.speed);
       moveW = dt > 0 ? moveW + (targetMoving - moveW) * ease(dt, targetMoving > moveW ? 10 : 14) : targetMoving;
       runW = dt > 0 ? runW + (targetRunning - runW) * ease(dt, 7) : targetRunning;
@@ -2299,7 +2300,8 @@ export function makeCharacter(kit, opts = {}) {
       actions.run.setEffectiveWeight(stride * running);
       const metresPerStride = THREE.MathUtils.lerp(walkSpeed * clips.walk.duration, runSpeed * clips.run.duration, running);
       const airborne = jump.phase === "air" && !s.grounded;
-      let pace = s.grounded ? clamp(s.speed / metresPerStride, 0.45 / clips.walk.duration, 1.5 / clips.run.duration) : 0.25;
+      // Match the feet to metres travelled; when turning in place, take about two steps per half-turn.
+      let pace = s.grounded ? clamp(Math.max(s.speed / metresPerStride, pivot * Math.abs(s.turnRate || 0) / Math.PI), 0, 1.5 / clips.run.duration) : 0.25;
       if (airborne) {
         // In flight the legs hold the shape they left the ground in: a split stride off a run,
         // feet together from standing. The stride clock does not run.
@@ -2312,7 +2314,9 @@ export function makeCharacter(kit, opts = {}) {
       mixer.update(dt);
 
       // ---- lean into turns ----
-      lean += (clamp(-s.turnRate * 0.035 * clamp(s.speed / 4, 0, 1.4), -0.16, 0.16) - lean) * ease(dt, 6);
+      // Local movement supplies acceleration-derived lean; the turn-rate fallback is for remote actors.
+      const turnLean = Number.isFinite(s.leanSide) ? 0 : clamp(-s.turnRate * 0.035 * clamp(s.speed / 4, 0, 1.4), -0.16, 0.16);
+      lean += (turnLean - lean) * ease(dt, 6);
       // body lean from the physics (leaning into speeding up and turning), a wobble while
       // staggering, and the whole body tipping about the feet when it falls
       const wob = s.stagger ? Math.sin(phase * Math.PI * 4) * 0.08 : 0;
