@@ -757,9 +757,8 @@ export function loadAvatarBody(renderer, url, { detail = false } = {}) {
       const m = o.material;
       for (const key of ["map", "normalMap", "roughnessMap"]) if (m[key]) m[key].anisotropy = maxAniso;
       m.envMapIntensity = 0.7;
-      if (m.name === "HairCap" || m.name === "HairStrands") {
-        m.alphaTest = 0.4;
-        m.transparent = false;
+      if (/^Hair/.test(m.name)) {
+        if (m.map) { m.alphaTest = m.name === "HairStrands" ? 0.38 : 0.32; m.transparent = false; }
         m.side = THREE.DoubleSide;
         o.castShadow = false;
       }
@@ -1386,10 +1385,31 @@ export function makeCharacter(kit, opts = {}) {
   const jawMeshes = [];
   const innerMouthMeshes = [];
   const bodyMeshes = []; // the body's own meshes (before clothes and gear are added), for the distance LOD
+  const windHair = [];
+  const hairWind = { x: 0.25, z: 0.97, strength: 0.14, time: Math.random() * 20 };
   model.traverse((o) => {
     if (!o.isMesh) return;
     bodyMeshes.push(o);
     o.material = o.material.clone();
+    if (o.name === "HairStrands" && o.geometry.getAttribute("_wind")) {
+      const state = { shader: null };
+      o.material.onBeforeCompile = (shader) => {
+        state.shader = shader;
+        shader.uniforms.uHairTime = { value: hairWind.time };
+        shader.uniforms.uHairWind = { value: new THREE.Vector3() };
+        shader.vertexShader = shader.vertexShader
+          .replace("#include <common>", "#include <common>\nattribute vec3 _wind; uniform float uHairTime; uniform vec3 uHairWind;")
+          .replace("#include <begin_vertex>", `#include <begin_vertex>
+            float hairFlex = _wind.y * _wind.y * _wind.z;
+            float hairGust = 0.72 + 0.2 * sin(uHairTime * 2.1 + _wind.x * 6.28318)
+              + 0.08 * sin(uHairTime * 5.3 + _wind.x * 17.0);
+            transformed.x += uHairWind.x * hairFlex * hairGust * 0.006;
+            transformed.z += uHairWind.z * hairFlex * hairGust * 0.006;
+            transformed.y += abs(hairGust - 0.72) * length(uHairWind.xz) * hairFlex * 0.0015;`);
+      };
+      o.material.customProgramCacheKey = () => "tv-hair-wind-v1";
+      windHair.push(state);
+    }
     if (o.morphTargetDictionary && "mouthSmile" in o.morphTargetDictionary) faces.push(o);
     if (o.morphTargetDictionary && "eyeBlink" in o.morphTargetDictionary) lidMeshes.push(o); // the TechnoVerse avatar: body, lashes
     if (o.morphTargetDictionary && "jawOpen" in o.morphTargetDictionary) jawMeshes.push(o); // body, teeth, tongue
@@ -2270,7 +2290,23 @@ export function makeCharacter(kit, opts = {}) {
       this.updateBody(dt, s);
       if (!fingersHeld) { fingersCurled = false; relaxHands(); }
       secondary(dt);
+      hairWind.time += Math.min(dt, 0.05);
+      for (const state of windHair) {
+        const uniforms = state.shader?.uniforms;
+        if (!uniforms) continue;
+        uniforms.uHairTime.value = hairWind.time;
+        uniforms.uHairWind.value.set(hairWind.x * hairWind.strength, 0, hairWind.z * hairWind.strength);
+      }
     },
+    /** direction is in the character's local x/z plane; strength 0..1 is calm to strong wind */
+    setHairWind(x = 0, z = 1, strength = 0.14) {
+      const length = Math.hypot(x, z) || 1;
+      hairWind.x = x / length;
+      hairWind.z = z / length;
+      hairWind.strength = clamp(strength, 0, 1);
+      return { x: hairWind.x, z: hairWind.z, strength: hairWind.strength, cards: windHair.length ? 1991 : 0 };
+    },
+    hairWind: () => ({ x: hairWind.x, z: hairWind.z, strength: hairWind.strength, cards: windHair.length ? 1991 : 0 }),
     /** the hair and polo spring bones of the TechnoVerse avatars (0 on every other body) */
     springBones: () => chains.reduce((a, c) => a + c.bones.length, 0),
     /** true when update() accepts `getUp` (the hands are planted with palms flat only on the TechnoVerse avatar; other bodies keep rest fingers) */

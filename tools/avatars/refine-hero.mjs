@@ -1,4 +1,4 @@
-// Apply the approved portrait's facial proportions and fine beard texture to the TIU hero.
+// Rebuild from the original TIU hero (git 554cd15), not an already sculpted export.
 // Usage: node tools/avatars/refine-hero.mjs original.glb candidate.glb
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
@@ -21,66 +21,141 @@ const soft = (x, radius) => Math.exp(-((x / radius) ** 2));
 function sculpt(p, hair) {
   const { x, y, z } = p;
   if (hair) {
-    const top = ramp(1.70, 1.79, y);
-    const fringe = ramp(0.08, 0.127, z) * ramp(1.695, 1.731, y);
-    const sweep = soft(x + 0.022, 0.050);
-    const wave = Math.sin(138*x + 57*z) * Math.cos(34*z);
-    return new Vector3(x + 0.008 * top * soft(x, 0.055),
-      y - top*(0.014 + 0.007*ramp(-0.04,0.06,x)) - fringe*sweep*(0.025 + 0.005*wave),
-      z + fringe*(0.003 + 0.002*wave));
+    if (hair === "HairStrands") return p.clone();
+    // Keep the cap close to the skull; the existing 1,991 cards supply silhouette and wind motion.
+    const top = ramp(1.69, 1.81, y);
+    const side = ramp(0.028, 0.075, Math.abs(x)) * ramp(1.64, 1.74, y);
+    const wave=Math.sin(x*72+z*38)+0.45*Math.sin(x*137-z*61);
+    return new Vector3(x*(1+0.055*top+0.030*side)-0.006*top*soft(x+0.025,0.055),
+      y-0.004*top+0.0065*top*wave,z-0.006*top+0.0025*top*wave);
   }
-  const front = ramp(0.065, 0.119, z) * ramp(1.51, 1.535, y);
-  const lid = soft(Math.abs(x) - 0.0341, 0.022) * soft(y - 1.662, 0.010);
+  const front = ramp(0.028, 0.102, z) * ramp(1.51, 1.535, y);
+  const eye = soft(Math.abs(x) - 0.0341, 0.022);
+  const upperLid = eye * soft(y - 1.669, 0.0065);
+  const lowerLid = eye * soft(y - 1.653, 0.0065);
   const brow = soft(Math.abs(x) - 0.036, 0.025) * soft(y - 1.680, 0.009);
   const cheek = soft(Math.abs(x) - 0.049, 0.023) * soft(y - 1.629, 0.027);
   const jaw = soft(y - 1.554, 0.035) * ramp(0.018, 0.048, Math.abs(x));
   const nose = soft(x, 0.021) * soft(y - 1.617, 0.021);
   const mouth = soft(x, 0.030) * soft(y - 1.586, 0.011);
-  return new Vector3(x + front * (Math.sign(x) * 0.003 * cheek - x * (0.09 * jaw + 0.08 * nose)),
-    y + front * (-0.0026 * lid + brow * (x > 0 ? 0.002 : -0.001) + 0.0016 * mouth * ramp(0.01, 0.027, Math.abs(x))),
-    z + front * (0.003 * cheek + 0.004 * nose + 0.003 * mouth));
+  const lip = soft(x,0.035)*soft(y-1.584,0.013);
+  const corner = soft(Math.abs(x)-0.027,0.012)*soft(y-1.584,0.012);
+  return new Vector3(x + front * (Math.sign(x)*(0.008*cheek-0.006*jaw) + x*0.10*nose - x*0.06*lip),
+    y + front * (-0.0033*upperLid + 0.0017*lowerLid + brow*(x>0 ? 0.001 : -0.002) + 0.0012*corner + 0.55*(y-1.584)*lip),
+    z + front * (0.007*cheek + 0.007*nose + 0.0045*mouth));
 }
 
 const skin = root.listTextures().find(t => t.getName() === "Skin_BaseColor");
 const {data: texels, info} = await sharp(skin.getImage()).removeAlpha().raw().toBuffer({resolveWithObject:true});
 const original = Buffer.from(texels);
+const skinNormal = root.listTextures().find(t => t.getName() === "Skin_Normal");
+const normalFace = await sharp(skinNormal.getImage()).removeAlpha().raw().toBuffer({resolveWithObject:true});
 const reference = "docs/reference/bengali-male-face-target.png";
-const grey = await sharp(reference).greyscale().raw().toBuffer();
-const blurred = await sharp(reference).greyscale().blur(9).raw().toBuffer();
+const rgb = await sharp(reference).removeAlpha().raw().toBuffer();
+const lighting = await sharp(reference).greyscale().blur(48).raw().toBuffer();
 const {width: rw, height: rh} = await sharp(reference).metadata();
 
-// Project only fine whisker detail. Removing broad lighting keeps the beard responsive to the game's sun.
+// Corresponding landmarks in the original orthographic front view and the approved portrait.
+// The rest-space camera covers 256 mm across 512 pixels with its upper edge at 1.82 m.
+const landmarks = [[257,211.2,640.6,393.9],[335.8,218.7,792.9,409.4],[390,251.6,898.2,473.9],[406.9,303.6,932.6,575],[407.5,368.1,932.4,699.3],[401.1,434,918.2,825.3],[381,497.1,879.2,943.7],[346,533.8,813.1,1013.4],[308.5,553.7,744.6,1054.7],[256,561.1,647.3,1071.1],[203.3,554.7,547.6,1055.8],[165.1,535.6,473.6,1015.2],[129.3,498.8,401,944.9],[109.5,434.7,354.1,826.4],[102.7,368.6,333.6,700.4],[103.2,304.4,332.6,575.8],[122.4,252.2,372.6,473.3],[177.9,218.9,484.9,408.7],[156.5,325.1,442,613.5],[181.1,315.6,491.8,593.3],[216.6,328,565.3,618.6],[183.1,333.8,497.4,628.9],[160.7,328.6,451.3,619.9],[355.6,324.4,836.6,614.7],[331.4,314.8,787.8,594.6],[296.7,327.8,717.3,618.7],[329.3,333.3,783.4,628.3],[351.5,328.2,828,621],[125.9,294,379.7,552.1],[160.2,273.4,451.7,513.8],[223.2,278.9,576.4,529.7],[228.1,297.4,586.6,565.3],[133.9,299.9,396.3,563.3],[291.9,277.6,708.7,528.2],[354.2,271.6,829.4,513.6],[387.1,292.2,896.4,552.6],[287.1,296.1,699.1,563.6],[379.7,298.1,881.9,563.7],[257.5,315.4,643.6,595.1],[257.5,345.8,644.8,650.4],[257.8,374.2,646.1,703.3],[258,392.4,646.8,737.2],[258,406.5,647,764],[257.7,418.3,646.6,785.8],[257.5,421.6,646.3,792.5],[257.3,434.3,646.2,815.4],[217.8,418.1,570,787.1],[239.1,421.1,611.6,791.9],[222,416.2,578.3,783.1],[212.8,409.6,560.2,770.8],[230.4,405.8,595.6,762.6],[226.1,403.4,587.2,758.5],[296.6,418.7,718.9,787.5],[276,421.1,679.9,791.6],[292.8,416.7,711.6,783.4],[302,410.1,729.3,771.1],[284.7,405.9,695.5,762.6],[288.6,403.5,703.2,758.5],[190.7,467.1,525.1,879.5],[206.1,480.9,556.7,901.7],[236.9,494.2,612.2,924.9],[256.5,495.5,646.3,927.3],[276.4,494.3,681,924.5],[308.5,481.5,736.7,901.3],[324.6,467.7,766.9,878.7],[319.5,468.2,757.6,879.6],[299.8,469.5,722.7,880.7],[272.9,471,674.9,883],[257.1,471.5,646.5,884.5],[241.1,470.5,617.7,882.9],[214.7,469.1,569.6,881.4],[205.9,468.6,552.9,881.2],[196,467.6,535,880],[215.3,468.8,570.1,881.4],[241.3,470.2,618.2,883.8],[256.9,471.3,646.4,885.4],[272.8,470.8,674.9,884.2],[299,469.4,722.1,881.2],[308.6,468.9,738.6,880.4],[146.2,396,427.5,748.4],[178.1,379.5,489.9,716.2],[187.2,396.8,508.6,748.4],[208.8,403.6,551.7,760.1],[204.4,385.7,541.7,727],[200.9,369.9,534.2,697.6],[215.7,361.4,563.5,681.2],[225.6,352.4,583.2,663.8],[244.2,334.6,618.7,629.8],[270.7,334.4,669.4,629.6],[270.2,348.7,669.1,655.9],[288.4,352.4,702.3,663.9],[298.4,361.6,721.7,681.4],[313.1,369.8,750.5,697],[310,385.9,744.8,726.8],[377.2,426.4,876,805.9],[367.3,395.5,856.2,746.6],[394.6,391.4,909.3,740.3]];
+
+// A locally affine warp aligns both eyelid rims and the mouth seam even though the
+// reference is tilted. Precompute the projection once for all the UV islands.
+const projection = new Float32Array(512*640*2);
+const outline = [[640.6,393.9],[792.9,409.4],[898.2,473.9],[932.6,575],[932.4,699.3],[918.2,825.3],[879.2,943.7],[813.1,1013.4],[744.6,1054.7],[647.3,1071.1],[547.6,1055.8],[473.6,1015.2],[401,944.9],[354.1,826.4],[333.6,700.4],[332.6,575.8],[372.6,473.3],[484.9,408.7]];
+function faceEdge(x,y) {
+  let inside=false, distance=Infinity;
+  for(let i=0,j=outline.length-1;i<outline.length;j=i++){
+    const [ax,ay]=outline[j],[bx,by]=outline[i],dx=bx-ax,dy=by-ay;
+    if((ay>y)!==(by>y) && x<ax+dx*(y-ay)/dy) inside=!inside;
+    const t=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy));
+    distance=Math.min(distance,(x-ax-dx*t)**2+(y-ay-dy*t)**2);
+  }
+  return inside?ramp(0,55,Math.sqrt(distance)):0;
+}
+function project(px,py) {
+  let w=0, sx=0, sy=0, tx=0, ty=0, xx=0, xy=0, yy=0, xu=0, xv=0, yu=0, yv=0;
+  for(const [ax,ay,u,v] of landmarks){
+    const dx=ax-px, dy=ay-py, k=1/(1+dx*dx+dy*dy)**2;
+    w+=k; sx+=k*dx; sy+=k*dy; tx+=k*u; ty+=k*v;
+    xx+=k*dx*dx; xy+=k*dx*dy; yy+=k*dy*dy;
+    xu+=k*dx*u; xv+=k*dx*v; yu+=k*dy*u; yv+=k*dy*v;
+  }
+  xx-=sx*sx/w; xy-=sx*sy/w; yy-=sy*sy/w;
+  xu-=sx*tx/w; xv-=sx*ty/w; yu-=sy*tx/w; yv-=sy*ty/w;
+  const det=xx*yy-xy*xy;
+  const a=(sx*yy-sy*xy)/det,b=(sy*xx-sx*xy)/det;
+  return [(tx-a*xu-b*yu)/w,(ty-a*xv-b*yv)/w];
+}
+for(let y=120;y<610;y++) for(let x=65;x<450;x++) projection.set(project(x,y),(y*512+x)*2);
+
 function paintFace(index, x, y, z) {
-  const front = ramp(0.050, 0.112, z) * ramp(1.515, 1.547, y);
-  if (!front) return;
-  const rx = clamp(Math.round(705 + 3880*x), 0, rw-1);
-  const ry = clamp(Math.round(503 + (1.6585-y)*3890 + 335*x), 0, rh-1);
+  const px=Math.round(256+2000*x),py=Math.round((1.82-y)*2000);
+  if(px<65||px>=450||py<120||py>=610) return;
+  const offset=(py*512+px)*2;
+  const rx=clamp(Math.round(projection[offset]),0,rw-1), ry=clamp(Math.round(projection[offset+1]),0,rh-1);
   const sample = ry*rw+rx;
-  const beard = ramp(1.609,1.590,y) * (1-soft(x,0.031)*soft(y-1.584,0.009));
-  const grain = 1 - front*beard*clamp((blurred[sample]-grey[sample])/130,0,0.47);
-  for (let c=0;c<3;c++) texels[index+c]=Math.min(255,Math.round(original[index+c]*grain*(1+front*[0.13,0.065,0.025][c])));
+  let coverage=faceEdge(rx,ry)*ramp(0.045,0.095,z)*ramp(1.528,1.545,y)*ramp(0.083,0.065,Math.abs(x));
+  // Keep the nostril openings and the lid/eyeball contact lines modelled in real depth.
+  const nostril=soft(Math.abs(px-256)-23,15)*soft(py-413,11);
+  const lid=soft(Math.abs(px-256)-68,26)*soft(py-325,10);
+  const lips=soft(px-256,52)*soft(py-470,28);
+  coverage*=1-Math.max(0.45*nostril,0.90*lid,0.10*lips);
+  // Correct the broad photographic light gradient in sRGB before the engine lights the skin.
+  const exposure=0.82*(160/Math.max(90,lighting[sample]))**0.65;
+  for(let c=0;c<3;c++){
+    const pigment=clamp(10+rgb[3*sample+c]*exposure,0,255);
+    texels[index+c]=Math.round(original[index+c]*(1-coverage)+pigment*coverage);
+  }
 }
 
-function paintTriangles(prim, points) {
-  const uv=prim.getAttribute("TEXCOORD_0"), ids=prim.getIndices().getArray(), w=info.width, h=info.height;
+function softenForehead(index,x,y,z){
+  const strength=0.46*ramp(0.045,0.095,z)*ramp(1.678,1.695,y)*ramp(1.742,1.720,y)*soft(x,0.075);
+  if(!strength) return;
+  const flat=[128,128,255];
+  for(let c=0;c<3;c++) normalFace.data[index+c]=Math.round(normalFace.data[index+c]*(1-strength)+flat[c]*strength);
+}
+
+function paintTriangles(prim, points, atlas, paint) {
+  const {width:w,height:h,channels}=atlas;
+  const uv=prim.getAttribute("TEXCOORD_0"), ids=prim.getIndices().getArray();
   const pixels=points.map((_,i)=>{const [u,v]=uv.getElement(i,[]); return [u*w-0.5,v*h-0.5];});
   for(let i=0;i<ids.length;i+=3){
     const a=ids[i],b=ids[i+1],c=ids[i+2], A=points[a],B=points[b],C=points[c];
-    if(Math.max(A.y,B.y,C.y)<1.515 || Math.max(A.z,B.z,C.z)<0.050) continue;
+    if(Math.max(A.y,B.y,C.y)<1.515) continue;
     const [[x0,y0],[x1,y1],[x2,y2]]=[pixels[a],pixels[b],pixels[c]];
     const det=(y1-y2)*(x0-x2)+(x2-x1)*(y0-y2);
     if(Math.abs(det)<1e-8) continue;
     for(let y=Math.max(0,Math.ceil(Math.min(y0,y1,y2)));y<=Math.min(h-1,Math.max(y0,y1,y2));y++){
       for(let x=Math.max(0,Math.ceil(Math.min(x0,x1,x2)));x<=Math.min(w-1,Math.max(x0,x1,x2));x++){
         const u=((y1-y2)*(x-x2)+(x2-x1)*(y-y2))/det,v=((y2-y0)*(x-x2)+(x0-x2)*(y-y2))/det,s=1-u-v;
-        if(Math.min(u,v,s)>=0) paintFace((y*w+x)*3,u*A.x+v*B.x+s*C.x,u*A.y+v*B.y+s*C.y,u*A.z+v*B.z+s*C.z);
+        if(Math.min(u,v,s)>=0) paint((y*w+x)*channels,u*A.x+v*B.x+s*C.x,u*A.y+v*B.y+s*C.y,u*A.z+v*B.z+s*C.z);
       }
     }
   }
 }
 
+// Sample a continuous patch of waves from the crown. Retain the original cutout
+// alpha, strand normals and roughness so the silhouette and highlights still move in 3D.
+const cap=root.listTextures().find(t=>t.getName()==="HairCap_BaseColor");
+const capImage=await sharp(cap.getImage()).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+function hairPigment(x,y,z) {
+  const u=clamp(Math.round(640+x*3300+180*(z-0.06)),220,1050);
+  const v=clamp(Math.round(60+(1.82-y)*3300+z*130+18*Math.sin(x*62)),12,500);
+  const i=(v*rw+u)*3;
+  const luminance=0.21*rgb[i]+0.72*rgb[i+1]+0.07*rgb[i+2];
+  if(luminance>92) return [24,17,14];
+  const shade=clamp(9+0.72*luminance,14,78);
+  const edge=0.52+0.48*ramp(1.69,1.745,y);
+  return [shade*edge,shade*0.72*edge,shade*0.54*edge].map(Math.round);
+}
+function paintCap(index,x,y,z){
+  const pigment=hairPigment(x,y,z);
+  for(let c=0;c<3;c++) capImage.data[index+c]=pigment[c];
+}
+
 for(const node of root.listNodes()){
-  const name=node.getName(), hair=name.startsWith("Hair");
+  const name=node.getName(), hair=name.startsWith("Hair") ? name : null;
   if(!hair && !["Body","Eyelashes","EyeShadow","EyeTearLine"].includes(name)) continue;
   const bind=node.getSkin();
   const frame=new Matrix4().fromArray(bind.listJoints()[0].getWorldMatrix())
@@ -89,7 +164,11 @@ for(const node of root.listNodes()){
   for(const prim of node.getMesh().listPrimitives()){
     const pos=prim.getAttribute("POSITION");
     const points=Array.from({length:pos.getCount()},(_,i)=>new Vector3().fromArray(pos.getElement(i,[])).applyMatrix4(frame));
-    if(prim.getMaterial().getName()==="Skin") paintTriangles(prim,points);
+    if(prim.getMaterial().getName()==="Skin"){
+      paintTriangles(prim,points,info,paintFace);
+      paintTriangles(prim,points,normalFace.info,softenForehead);
+    }
+    if(name==="HairCap") paintTriangles(prim,points,capImage.info,paintCap);
     for(let i=0;i<points.length;i++){
       const p=points[i];
       if(p.y<1.51) continue;
@@ -108,12 +187,82 @@ for(const node of root.listNodes()){
   }
 }
 skin.setImage(await sharp(texels,{raw:info}).webp({quality:94}).toBuffer());
+skinNormal.setImage(await sharp(normalFace.data,{raw:normalFace.info}).webp({quality:94}).toBuffer());
+for(let y=0;y<capImage.info.height;y++)for(let x=0;x<capImage.info.width;x++){
+  const index=(y*capImage.info.width+x)*4+3;
+  const groove=Math.sin(x*0.16+y*0.025+2.8*Math.sin(y*0.012))+0.38*Math.sin(x*0.47-y*0.08);
+  if(groove>1.08) capImage.data[index]=Math.round(capImage.data[index]*0.30);
+}
+cap.setImage(await sharp(capImage.data,{raw:capImage.info}).webp({quality:94,alphaQuality:100}).toBuffer());
 const iris=root.listTextures().find(t=>t.getName()==="Eye_BaseColor");
 const eye=await sharp(iris.getImage()).removeAlpha().raw().toBuffer({resolveWithObject:true});
+const originalEye=Buffer.from(eye.data);
 for(let y=0;y<eye.info.height;y++) for(let x=0;x<eye.info.width;x++){
   const r=Math.hypot((x+0.5)/eye.info.width-0.5,(y+0.5)/eye.info.height-0.5);
-  const mask=ramp(0.227,0.201,r);
-  for(let c=0;c<3;c++) eye.data[(y*eye.info.width+x)*3+c]*=1-mask*[0.26,0.32,0.29][c];
+  const mask=ramp(0.29,0.25,r);
+  const scale=1-0.12*mask;
+  const sx=Math.round(eye.info.width/2+(x-eye.info.width/2)*scale);
+  const sy=Math.round(eye.info.height/2+(y-eye.info.height/2)*scale);
+  for(let c=0;c<3;c++) eye.data[(y*eye.info.width+x)*3+c]=originalEye[(sy*eye.info.width+sx)*3+c]*(1-mask*[0.34,0.50,0.60][c]);
 }
 iris.setImage(await sharp(eye.data,{raw:eye.info}).webp({quality:96}).toBuffer());
+
+// HairStrands contains 1,991 independent twelve-vertex cards. Encode one phase,
+// root-to-tip flexibility and amplitude per card for controllable wind in character.js.
+const strandNode=root.listNodes().find(n=>n.getName()==="HairStrands");
+for(const prim of strandNode.getMesh().listPrimitives()){
+  const pos=prim.getAttribute("POSITION"), indices=prim.getIndices().getArray(), count=pos.getCount();
+  const parent=Int32Array.from({length:count},(_,i)=>i);
+  const find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
+  for(let i=0;i<indices.length;i+=3){
+    const a=find(indices[i]);
+    for(let j=1;j<3;j++){const b=find(indices[i+j]);if(a!==b)parent[b]=a;}
+  }
+  const frame=new Matrix4().fromArray(strandNode.getSkin().listJoints()[0].getWorldMatrix())
+    .multiply(new Matrix4().fromArray(strandNode.getSkin().getInverseBindMatrices().getElement(0,[])));
+  const inverse=frame.clone().invert();
+  const point=Array.from({length:count},(_,i)=>new Vector3().fromArray(pos.getElement(i,[])).applyMatrix4(frame));
+  const cards=new Map();
+  for(let i=0;i<count;i++){const id=find(i);(cards.get(id)||cards.set(id,[]).get(id)).push(i);}
+  const wind=new Float32Array(count*3), scalp=new Vector3(0,1.665,-0.005);
+  for(const vertices of cards.values()){
+    const distances=vertices.map(i=>point[i].distanceTo(scalp)), lo=Math.min(...distances), hi=Math.max(...distances);
+    const centre=vertices.reduce((v,i)=>v.add(point[i]),new Vector3()).multiplyScalar(1/vertices.length);
+    const phase=((Math.sin(centre.x*833+centre.y*317+centre.z*619)*43758.5)%1+1)%1;
+    const amplitude=0.35+0.65*ramp(1.69,1.81,centre.y);
+    vertices.forEach((index,j)=>{
+      const flexible=clamp((distances[j]-lo)/Math.max(0.0001,hi-lo));
+      // Separate crown-card tips by a few millimetres. The roots stay planted,
+      // while alternating lift and lateral offsets break the helmet silhouette.
+      const crown=ramp(1.675,1.755,centre.y);
+      const bend=flexible*flexible;
+      const flow=Math.sin(centre.x*58+centre.z*24)+0.35*Math.sin(centre.x*121-centre.z*37);
+      const lift=0.004+0.003*Math.max(0,flow)+0.003*soft(centre.x+0.042,0.05);
+      point[index].x+=bend*crown*(0.0028*flow-0.0012);
+      point[index].y+=bend*crown*lift;
+      point[index].z+=bend*crown*0.0024*Math.sin(centre.x*47-centre.z*31);
+      pos.setElement(index,point[index].clone().applyMatrix4(inverse).toArray().map(v=>clamp(v,-1,1)));
+      wind.set([phase,flexible,amplitude],index*3);
+    });
+  }
+  prim.setAttribute("_WIND",doc.createAccessor("HairWind").setType("VEC3").setArray(wind));
+}
+
+const lashes=root.listTextures().find(t=>t.getName()==="Lash_BaseColor");
+const lash=await sharp(lashes.getImage()).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+for(let i=3;i<lash.data.length;i+=4) lash.data[i]=Math.round(lash.data[i]*0.58);
+lashes.setImage(await sharp(lash.data,{raw:lash.info}).webp({quality:94,alphaQuality:100}).toBuffer());
+const strands=root.listTextures().find(t=>t.getName()==="HairStrands_BaseColor");
+const strandImage=await sharp(strands.getImage()).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+for(let i=0;i<strandImage.data.length;i+=4){
+  strandImage.data[i]=Math.min(255,10+strandImage.data[i]*2.8);
+  strandImage.data[i+1]=Math.min(255,7+strandImage.data[i+1]*2.5);
+  strandImage.data[i+2]=Math.min(255,5+strandImage.data[i+2]*2.2);
+}
+strands.setImage(await sharp(strandImage.data,{raw:strandImage.info}).webp({quality:94,alphaQuality:100}).toBuffer());
+for(const material of root.listMaterials()){
+  if(material.getName()==="Skin") material.setRoughnessFactor(0.92);
+  if(material.getName()==="HairCap") material.setRoughnessFactor(0.82);
+  if(material.getName()==="HairStrands") material.setRoughnessFactor(0.72);
+}
 await io.write(output,doc);

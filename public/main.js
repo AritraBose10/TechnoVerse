@@ -2871,6 +2871,10 @@ window.__tiu = {
   },
   entranceYaw,
   hero: () => Boolean(hero),
+  hairWind(x = 0.25, z = 0.97, strength = 0.14) {
+    return hero?.setHairWind(x, z, strength) || null;
+  },
+  hairWindInfo: () => hero?.hairWind() || null,
   // push the player (impulse in N*s, world x/z): __tiu.push(60, 0) is a shoulder bump
   push: (jx, jz) => pushHuman(human, jx, jz),
   body: () => ({ v: +Math.hypot(human.vx, human.vz).toFixed(2), state: human.state, stamina: +human.stamina.toFixed(2), leanFwd: +human.leanFwd.toFixed(3), leanSide: +human.leanSide.toFixed(3), fallen: +human.fallen.toFixed(2), th: +fall.th.toFixed(2), gu: fall.gu ? +fall.gu.t.toFixed(3) : null }),
