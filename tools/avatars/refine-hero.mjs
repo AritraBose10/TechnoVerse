@@ -60,6 +60,169 @@ function sculpt(p, hair) {
   return edited;
 }
 
+// Keep the rig untouched and improve the silhouette in rest space. The values
+// stay below six percent so clothes retain clearance and existing motion does
+// not expose the bind pose beneath them.
+const bodyNodes = new Set(["Body", "Decal_TIU_Chest", "Polo_TIU", "Trousers", "Underwear"]);
+const bonePoint = name => {
+  const matrix = root.listNodes().find(node => node.getName() === name).getWorldMatrix();
+  return new Vector3(matrix[12], matrix[13], matrix[14]);
+};
+const bones = Object.fromEntries([
+  "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand",
+  "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot",
+].map(name => [name, bonePoint(name)]));
+
+function scaleAroundSegment(point, start, end, amount, radius) {
+  const axis = end.clone().sub(start);
+  const t = clamp(point.clone().sub(start).dot(axis) / axis.lengthSq());
+  const centre = start.clone().addScaledVector(axis, t);
+  const offset = point.clone().sub(centre);
+  if (offset.length() > radius) return point;
+  const scale = typeof amount === "function" ? amount(t) : amount;
+  return centre.add(offset.multiplyScalar(scale));
+}
+
+function sculptLimb(point, side, kind, clothing = false) {
+  const q = point.clone();
+  const prefix = side > 0 ? "Left" : "Right";
+  if (kind === "arm") {
+    const upper = scaleAroundSegment(q, bones[`${prefix}Arm`], bones[`${prefix}ForeArm`], clothing ? 1.012 : 1.020, clothing ? 0.105 : 0.082);
+    const forearm = scaleAroundSegment(upper, bones[`${prefix}ForeArm`], bones[`${prefix}Hand`], 1.025, clothing ? 0.095 : 0.070);
+    const hand = bones[`${prefix}Hand`];
+    const distance = forearm.distanceTo(hand);
+    if (!clothing && distance < 0.105) return hand.clone().add(forearm.sub(hand).multiplyScalar(1.045));
+    return forearm;
+  }
+  const thigh = scaleAroundSegment(q, bones[`${prefix}UpLeg`], bones[`${prefix}Leg`], 1.022, clothing ? 0.145 : 0.125);
+  return scaleAroundSegment(thigh, bones[`${prefix}Leg`], bones[`${prefix}Foot`],
+    t => 1.030 - 0.048 * ramp(0.35, 1, t), clothing ? 0.125 : 0.105);
+}
+
+function sculptBody(point, name) {
+  let q = point.clone();
+  const torso = ["Body", "Decal_TIU_Chest", "Polo_TIU"].includes(name);
+  if (torso && q.y > 0.82 && q.y < 1.555) {
+    const core = 1 - ramp(0.20, 0.285, Math.abs(q.x));
+    const waist = core * soft(q.y - 1.045, 0.18);
+    const chest = core * soft(q.y - 1.325, 0.14);
+    q.x *= 1 - 0.040 * waist + 0.018 * chest;
+    const centreZ = 0.008;
+    q.z = centreZ + (q.z - centreZ) * (1 - 0.045 * waist + 0.040 * chest);
+
+    // A small downward falloff at the sleeve caps avoids the mannequin-straight shoulder line.
+    const shoulder = ramp(0.13, 0.31, Math.abs(q.x)) * ramp(1.34, 1.47, q.y) * (1 - ramp(1.49, 1.555, q.y));
+    q.y -= 0.0055 * shoulder;
+
+    // Blend the neck into the clavicle rather than pinching it above the collar.
+    const neck = (1 - ramp(0.065, 0.105, Math.abs(q.x))) * ramp(1.445, 1.485, q.y) * (1 - ramp(1.505, 1.535, q.y));
+    q.x *= 1 + 0.028 * neck;
+  }
+
+  // Leave clearance beneath the shirt so the skinned body cannot poke through
+  // the cleaned cloth surface during idle breathing and arm motion.
+  if (name === "Body" && q.y > 0.82 && q.y < 1.44 && Math.abs(q.x) < 0.27) {
+    const covered = ramp(0.82, 0.91, q.y) * (1 - ramp(1.36, 1.44, q.y));
+    q.x *= 1 - 0.018 * covered;
+    q.z = 0.008 + (q.z - 0.008) * (1 - 0.055 * covered);
+  }
+
+  if ((name === "Body" || name === "Polo_TIU") && Math.abs(q.x) > 0.16 && q.y > 0.78 && q.y < 1.49) {
+    q = sculptLimb(q, Math.sign(q.x), "arm", name === "Polo_TIU");
+  }
+  if (["Body", "Trousers"].includes(name) && q.y < 1.02) {
+    q = sculptLimb(q, Math.sign(q.x) || 1, "leg", name === "Trousers");
+  }
+  if (["Trousers", "Underwear"].includes(name) && q.y > 0.78 && q.y < 1.09) {
+    const waist = soft(q.y - 1.02, 0.10) * (1 - ramp(0.17, 0.25, Math.abs(q.x)));
+    q.x *= 1 - 0.026 * waist;
+    q.z = 0.008 + (q.z - 0.008) * (1 - 0.025 * waist);
+  }
+  return q;
+}
+
+function sculptPoint(point, name, hair) {
+  if (hair) return sculpt(point, hair);
+  let body = bodyNodes.has(name) ? sculptBody(point, name) : point.clone();
+  if (name === "Polo_TIU" || name === "Decal_TIU_Chest")
+    body = cleanPoloSurface(body, name === "Decal_TIU_Chest");
+  return ["Body", "Eyelashes", "EyeShadow", "EyeTearLine"].includes(name) && body.y >= 1.51
+    ? sculpt(body, null) : body;
+}
+
+function cleanPoloSurface(point, decal = false) {
+  const q = point.clone();
+  const torso = (1 - ramp(0.13, 0.19, Math.abs(q.x))) * ramp(0.82, 0.91, q.y)
+    * (1 - ramp(1.35, 1.44, q.y));
+  if (torso < 0.001) return q;
+
+  // Refit the wrinkled torso to a shallow, body-shaped shell. This removes the
+  // deep baked folds without flattening the chest or changing the hem and sleeves.
+  const radial = Math.sqrt(Math.max(0.08, 1 - (q.x / 0.315) ** 2));
+  const chest = soft(q.y - 1.29, 0.19);
+  const waist = soft(q.y - 1.02, 0.18);
+  const front = 0.008 + (0.142 + 0.016 * chest - 0.004 * waist) * radial;
+  const back = 0.008 - (0.104 + 0.010 * chest) * radial;
+  const isFront = q.z >= 0.008;
+  const target = isFront ? front : back;
+  q.z += (target - q.z) * 0.78 * torso;
+  const oldFold = isFront * soft(Math.abs(q.x) - 0.105, 0.040) * soft(q.y - 1.025, 0.060);
+  q.z += 0.008 * oldFold;
+  if (decal) q.z += 0.0025 * torso;
+  return q;
+}
+
+function capPoloTears(primitive, points) {
+  const indexAccessor = primitive.getIndices();
+  const source = indexAccessor.getArray();
+  const edges = new Map();
+  for (let i = 0; i < source.length; i += 3) {
+    for (const [a, b] of [[source[i], source[i + 1]], [source[i + 1], source[i + 2]], [source[i + 2], source[i]]]) {
+      const key = a < b ? `${a},${b}` : `${b},${a}`;
+      const edge = edges.get(key) || {count: 0, a, b};
+      edge.count++;
+      edges.set(key, edge);
+    }
+  }
+  const adjacency = new Map();
+  for (const edge of edges.values()) if (edge.count === 1) {
+    if (!adjacency.has(edge.a)) adjacency.set(edge.a, new Set());
+    if (!adjacency.has(edge.b)) adjacency.set(edge.b, new Set());
+    adjacency.get(edge.a).add(edge.b); adjacency.get(edge.b).add(edge.a);
+  }
+  const additions = [];
+  const seen = new Set();
+  const normalAccessor = primitive.getAttribute("NORMAL");
+  for (const start of adjacency.keys()) {
+    if (seen.has(start)) continue;
+    const stack = [start], component = [];
+    seen.add(start);
+    while (stack.length) {
+      const vertex = stack.pop(); component.push(vertex);
+      for (const next of adjacency.get(vertex)) if (!seen.has(next)) { seen.add(next); stack.push(next); }
+    }
+    if (component.length < 3 || component.length > 80 || component.some(vertex => adjacency.get(vertex).size !== 2)) continue;
+    const centre = component.reduce((sum, vertex) => sum.add(points[vertex]), new Vector3()).multiplyScalar(1 / component.length);
+    if (centre.y < 0.97 || centre.y > 1.11 || centre.z < 0.10 || Math.abs(centre.x) < 0.055 || Math.abs(centre.x) > 0.18) continue;
+
+    const loop = [component[0]];
+    let previous = -1, current = component[0];
+    while (loop.length < component.length) {
+      const next = [...adjacency.get(current)].find(vertex => vertex !== previous);
+      if (next === undefined || next === loop[0]) break;
+      loop.push(next); previous = current; current = next;
+    }
+    if (loop.length !== component.length) continue;
+    const averageNormal = loop.reduce((sum, vertex) => sum.add(new Vector3().fromArray(normalAccessor.getElement(vertex, []))), new Vector3()).normalize();
+    const firstFace = points[loop[1]].clone().sub(points[loop[0]]).cross(points[loop[2]].clone().sub(points[loop[0]]));
+    const reverse = firstFace.dot(averageNormal) < 0;
+    for (let i = 1; i < loop.length - 1; i++)
+      additions.push(loop[0], reverse ? loop[i + 1] : loop[i], reverse ? loop[i] : loop[i + 1]);
+  }
+  if (additions.length)
+    indexAccessor.setArray(new source.constructor([...source, ...additions]));
+}
+
 const skin = root.listTextures().find(t => t.getName() === "Skin_BaseColor");
 const {data: texels, info} = await sharp(skin.getImage()).removeAlpha().raw().toBuffer({resolveWithObject:true});
 const original = Buffer.from(texels);
@@ -172,7 +335,7 @@ function paintCap(index,x,y,z){
 
 for(const node of root.listNodes()){
   const name=node.getName(), hair=name.startsWith("Hair") ? name : null;
-  if(!hair && !["Body","Eyelashes","EyeShadow","EyeTearLine"].includes(name)) continue;
+  if(!hair && !bodyNodes.has(name) && !["Eyelashes","EyeShadow","EyeTearLine"].includes(name)) continue;
   const bind=node.getSkin();
   const frame=new Matrix4().fromArray(bind.listJoints()[0].getWorldMatrix())
     .multiply(new Matrix4().fromArray(bind.getInverseBindMatrices().getElement(0,[])));
@@ -180,26 +343,27 @@ for(const node of root.listNodes()){
   for(const prim of node.getMesh().listPrimitives()){
     const pos=prim.getAttribute("POSITION");
     const points=Array.from({length:pos.getCount()},(_,i)=>new Vector3().fromArray(pos.getElement(i,[])).applyMatrix4(frame));
+    const editedPoints=points.map(point=>sculptPoint(point,name,hair));
+    if(name==="Polo_TIU") capPoloTears(prim,editedPoints);
     if(prim.getMaterial().getName()==="Skin"){
-      const fitted=points.map(p=>sculpt(p,null));
-      paintTriangles(prim,fitted,info,paintFace);
-      paintTriangles(prim,fitted,normalFace.info,softenForehead);
+      paintTriangles(prim,editedPoints,info,paintFace);
+      paintTriangles(prim,editedPoints,normalFace.info,softenForehead);
     }
     if(name==="HairCap") paintTriangles(prim,points,capImage.info,paintCap);
     for(let i=0;i<points.length;i++){
       const p=points[i];
-      if(p.y<1.51) continue;
-      const edited=sculpt(p,hair);
+      const edited=editedPoints[i];
       if(edited.distanceToSquared(p)<1e-16) continue;
-      // Transform the normal with the local slope of the sculpt, including the swept hairline.
+      // Transform the normal with the local slope of the analytic sculpt. The polo's
+      // wrinkle smoothing is shallow enough to retain these stable authored normals.
       const slopes=["x","y","z"].map(axis=>{
         const sample=p.clone();sample[axis]+=0.0001;
-        return sculpt(sample,hair).sub(edited).multiplyScalar(10000);
+        return sculptPoint(sample,name,hair).sub(sculptPoint(p,name,hair)).multiplyScalar(10000);
       });
       const normalMatrix=new Matrix3().setFromMatrix4(new Matrix4().makeBasis(...slopes)).invert().transpose();
       const normals=prim.getAttribute("NORMAL");
       normals.setElement(i,new Vector3().fromArray(normals.getElement(i,[])).applyNormalMatrix(normalMatrix).toArray());
-      pos.setElement(i,edited.applyMatrix4(inverse).toArray().map(v=>clamp(v,-1,1)));
+      pos.setElement(i,edited.clone().applyMatrix4(inverse).toArray().map(v=>clamp(v,-1,1)));
     }
   }
 }
@@ -281,5 +445,6 @@ for(const material of root.listMaterials()){
   if(material.getName()==="Skin") material.setRoughnessFactor(0.92);
   if(material.getName()==="HairCap") material.setRoughnessFactor(0.82);
   if(material.getName()==="HairStrands") material.setRoughnessFactor(0.72);
+  if(material.getName()==="Polo_TIU") material.setNormalScale(0.18).setRoughnessFactor(0.92);
 }
 await io.write(output,doc);
