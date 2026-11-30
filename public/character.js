@@ -2053,7 +2053,9 @@ export function makeCharacter(kit, opts = {}) {
     holder.position.add(parent.worldToLocal(want.clone()).sub(parent.worldToLocal(v1.clone())));
     holder.updateMatrixWorld(true);
     const turn = (b, angle) => turnInWorld(b, qc.setFromAxisAngle(rightW, angle));
-    turn(spine, -0.08 - (sit.lean || 0)); // leans forward when the car brakes (sit.lean) ...
+    const duck = sit.duck || 0;
+    turn(spine, -0.08 - (sit.lean || 0) - duck * 0.55); // leans forward when the car brakes (sit.lean) ...
+    if (duck) turn(chest, -duck * 0.45); // ...and folds under a low vehicle roof during entry
     if (sit.sway) turnInWorld(spine, qc.setFromAxisAngle(fwdW, sit.sway)); // ... and sideways in a turn
     legs.forEach((leg, i) => {
       turn(leg.up, 1.35);

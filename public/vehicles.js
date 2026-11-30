@@ -390,28 +390,59 @@ export function makeRealCar(kind, color, rnd = Math.random) {
       recess.visible = k > 0.03; for (const [pv, s] of leaves) pv.rotation.y = s * 1.55 * k; } };
   }
   else if (m.kind !== "auto") {
-    // the driver's door (right-hand side, the model's +z): the body keeps its own closed door; when it opens a dark
-    // opening covers that door's place and a leaf in the body colour swings out on its front hinge
-    const dx = m.wb * 0.08, hw = 0.4, hz = m.W / 2 - 0.02;
+    // The source body has no separate door. Cover it with a matching, shaped aperture and swing an
+    // equally shaped leaf from the front hinge; a rectangular overlay reads like a hole cut in the car.
+    const hingeX = m.wb * 0.22, doorW = THREE.MathUtils.clamp(m.wb * 0.4, 0.86, 0.98), hz = m.W / 2 - 0.02;
     const leafMat = paint || new THREE.MeshStandardMaterial({ color: "#777", roughness: 0.5 });
     const glassM = new THREE.MeshStandardMaterial({ color: "#1a2430", roughness: 0.1, transparent: true, opacity: 0.75 });
     const dark = new THREE.MeshStandardMaterial({ color: "#0d0f12", roughness: 0.9 });
-    const lh = m.H * 0.42, gh = m.H * 0.22;
-    const opening = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, lh + gh, 0.04).translate(dx, 0.3 + (lh + gh) / 2, hz + 0.012), dark);
+    const trimMat = new THREE.MeshStandardMaterial({ color: "#24282d", roughness: 0.72 });
+    const lowerH = m.H * 0.35, windowH = m.H * 0.23;
+    const outline = new THREE.Shape()
+      .moveTo(-0.06, 0)
+      .lineTo(-doorW + 0.08, 0).quadraticCurveTo(-doorW, 0, -doorW, 0.08)
+      .lineTo(-doorW, lowerH + windowH * 0.52)
+      .lineTo(-doorW * 0.78, lowerH + windowH)
+      .lineTo(-doorW * 0.2, lowerH + windowH * 0.94)
+      .quadraticCurveTo(0, lowerH + windowH * 0.82, 0, lowerH + windowH * 0.6)
+      .lineTo(0, 0.09).quadraticCurveTo(0, 0, -0.06, 0).closePath();
+    const window = new THREE.Shape()
+      .moveTo(-doorW * 0.12, lowerH + windowH * 0.12)
+      .lineTo(-doorW * 0.26, lowerH + windowH * 0.74)
+      .lineTo(-doorW * 0.72, lowerH + windowH * 0.78)
+      .lineTo(-doorW * 0.9, lowerH + windowH * 0.12).closePath();
+    outline.holes.push(window.clone());
+    const openingShape = outline.clone();
+    openingShape.holes.length = 0;
+    const opening = new THREE.Mesh(new THREE.ShapeGeometry(openingShape), dark);
+    opening.position.set(hingeX, 0.32, hz + 0.012);
     opening.visible = false;
     const pivot = new THREE.Group();
-    pivot.position.set(dx + hw, 0.3, hz + 0.03);
-    pivot.add(new THREE.Mesh(new THREE.BoxGeometry(hw * 2, lh, 0.05).translate(-hw, lh / 2, 0), leafMat));
-    pivot.add(new THREE.Mesh(new THREE.BoxGeometry(hw * 1.8, gh, 0.03).translate(-hw, lh + gh / 2, 0), glassM));
+    pivot.position.set(hingeX, 0.32, hz + 0.03);
+    pivot.add(new THREE.Mesh(new THREE.ExtrudeGeometry(outline, { depth: 0.045, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.008, bevelSegments: 1 }), leafMat));
+    const glass = new THREE.Mesh(new THREE.ShapeGeometry(window), glassM);
+    glass.position.z = 0.047;
+    pivot.add(glass);
+    const innerPanel = new THREE.Shape()
+      .moveTo(-0.07, 0.07).lineTo(-doorW + 0.09, 0.07)
+      .quadraticCurveTo(-doorW + 0.05, 0.07, -doorW + 0.05, 0.12)
+      .lineTo(-doorW + 0.05, lowerH * 0.78)
+      .quadraticCurveTo(-doorW + 0.05, lowerH * 0.85, -doorW + 0.12, lowerH * 0.85)
+      .lineTo(-0.07, lowerH * 0.85).closePath();
+    const trim = new THREE.Mesh(new THREE.ShapeGeometry(innerPanel), trimMat);
+    trim.position.z = 0.049;
+    pivot.add(trim);
     pivot.visible = false;
     g.add(opening, pivot);
-    doorLeaves.push({ pivot, len: -hw * 2 });
-    // opened to 72 degrees, the way a car door stops on its check strap: a body gets out past it (people.js
+    doorLeaves.push({ pivot, len: -doorW });
+    // Opened to 62 degrees: enough clearance for a body without making the panel look edge-on
+    // from the normal chase view (people.js
     // steps out through the rear part of the opening, behind the open leaf)
-    door = { kind: "car", pivots: [pivot], exitX: dx - hw * 0.45, handle(out) { pivot.updateWorldMatrix(true, false); return pivot.localToWorld(out.set(-hw * 1.7, lh * 0.92, 0.05)); }, set(k) { pivot.visible = opening.visible = k > 0.03; pivot.rotation.y = 1.25 * k; } };
+    door = { kind: "car", pivots: [pivot], exitX: hingeX - doorW * 0.72, handle(out) { pivot.updateWorldMatrix(true, false); return pivot.localToWorld(out.set(-doorW * 0.82, lowerH * 0.62, 0.05)); }, set(k) { pivot.visible = opening.visible = k > 0.03; pivot.rotation.y = 1.08 * k; } };
     if (kind === "taxi") {
       // the kerb-side rear door (traffic keeps left, so the kerb is the model's -z side), same build as the driver's
-      const rx = dx - m.wb * 0.3, rz = -(m.W / 2 - 0.02);
+      const hw = 0.4, lh = m.H * 0.42, gh = m.H * 0.22;
+      const rx = hingeX - doorW * 0.62 - m.wb * 0.3, rz = -(m.W / 2 - 0.02);
       const ropening = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, lh + gh, 0.04).translate(rx, 0.3 + (lh + gh) / 2, rz - 0.012), dark);
       ropening.visible = false;
       const rp = new THREE.Group();

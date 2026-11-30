@@ -123,6 +123,8 @@ export function createDriving(ctx) {
     fov0: 55,
     hint: "",
     exitSpot: null,
+    entryStart: null,
+    entryYaw: 0,
   };
   const hudState = { kmh: 0, rpm: 0, redline: REDLINE, gear: "N", mode: "manual", autoClutch: true, engine: "off", blinkOn: false, indL: false, indR: false, hazard: false, lights: 0, handbrake: true, clutch: 0, cam: "chase", hint: "" };
   const CAMS = ["chase", "bonnet", "cockpit"];
@@ -340,6 +342,7 @@ export function createDriving(ctx) {
   // ---------- getting in and out ----------
   function enter(car) {
     const hero = getHero();
+    const me = getMe();
     S.car = car;
     S.phase = "enter";
     S.phaseT = 0;
@@ -360,7 +363,8 @@ export function createDriving(ctx) {
     S.shiftT = S.shiftCool = 0;
     S.launching = false;
     S.fov0 = camera.fov;
-    setLive(car);
+    S.entryStart = me.group.position.clone();
+    S.entryYaw = me.group.rotation.y;
     setDoor(car, true);
     car.steerWheel.visible = true;
     hud.show(true);
@@ -374,6 +378,7 @@ export function createDriving(ctx) {
     const me = getMe();
     const car = S.car;
     playerBody.collider.setEnabled(false);
+    setLive(car);
     me.group.add(getHero().model);
     S.phase = "in";
     S.phaseT = 0;
@@ -907,6 +912,10 @@ export function createDriving(ctx) {
   const _w = { saddle: new THREE.Vector3(), gripL: new THREE.Vector3(), gripR: new THREE.Vector3(), pedalL: new THREE.Vector3(), pedalR: new THREE.Vector3(), groundL: new THREE.Vector3(), groundR: new THREE.Vector3(), right: new THREE.Vector3(), up: new THREE.Vector3(), back: new THREE.Vector3() };
   const _qq = new THREE.Quaternion();
   const _rim = new THREE.Vector3();
+  const _entryDoor = new THREE.Vector3();
+  const _entrySeat = new THREE.Vector3();
+  const _entryFloor = new THREE.Vector3();
+  const _entrySlide = new THREE.Vector3();
   const U1 = new THREE.Vector3(0, 0, 1);
   const U2 = new THREE.Vector3();
   function steerWheelPose(car, wheelAngle) {
@@ -952,6 +961,30 @@ export function createDriving(ctx) {
     if (S.cam === 2) hero.model.getObjectByName("Head")?.scale.setScalar(0.001); // no head in our own view
   }
 
+  function entryPose(dt, car, hero, me, psi) {
+    const t = clamp(S.phaseT / 1.8, 0, 1);
+    car.mesh.localToWorld(_entryDoor.set(car.seat.x, 0, car.W / 2 + 0.42));
+    if (t < 0.32) {
+      me.group.rotation.y = lerpAngle(S.entryYaw, psi, smooth(0, 0.25, t));
+      me.group.position.lerpVectors(S.entryStart, _entryDoor, smooth(0, 0.32, t));
+      hero.update(dt, { speed: 1.2, grounded: true, turnRate: 0, facing: me.group.rotation.y, lookAt: null, talk: 0 });
+      return;
+    }
+    // Face into the doorway first, then turn the hips toward the windscreen while ducking
+    // beneath the roof. This avoids the old upright teleport directly onto the seat.
+    me.group.rotation.y = lerpAngle(psi, psi - Math.PI / 2, smooth(0.34, 0.78, t));
+    me.group.position.copy(_entryDoor);
+    car.mesh.localToWorld(_entrySeat.copy(car.seat));
+    car.mesh.localToWorld(_entryFloor.set(car.seat.x + 0.65, 0.18, car.seat.z));
+    const sit = smooth(0.32, 0.92, t);
+    const duck = smooth(0.32, 0.5, t) * (1 - smooth(0.78, 1, t));
+    _entrySlide.copy(_entryDoor);
+    _entrySlide.y += 0.68;
+    _entrySlide.lerp(_entrySeat, sit);
+    hero.update(dt, { speed: 0, grounded: true, turnRate: 0, facing: me.group.rotation.y, lookAt: null, talk: 0,
+      sit: { seat: _entrySlide, floor: lerp(_entryDoor.y, _entryFloor.y, sit), reach: lerp(0.2, 0.36, sit), duck: 0.75 * duck, hands: false } });
+  }
+
   // ---------- the frame ----------
   const _pq = new THREE.Quaternion();
   function frame(dt) {
@@ -961,7 +994,7 @@ export function createDriving(ctx) {
     if (!car || !hero || !me) return;
     dt = Math.min(dt, 0.1);
     S.phaseT += dt;
-    if (S.phase === "enter" && S.phaseT >= 0.55) seat();
+    if (S.phase === "enter" && S.phaseT >= 1.8) seat();
     else if (S.phase === "exit" && S.phaseT >= 0.45) {
       getOut();
       return;
@@ -982,14 +1015,16 @@ export function createDriving(ctx) {
     car.mesh.quaternion.slerpQuaternions(car.prev.q, car.cur.q, a);
     car.mesh.updateMatrixWorld(true);
     const psi = carYaw(car);
-    me.group.position.set(car.mesh.position.x, car.mesh.position.y, car.mesh.position.z);
-    me.group.rotation.y = psi - Math.PI / 2;
+    if (S.phase !== "enter") {
+      me.group.position.set(car.mesh.position.x, car.mesh.position.y, car.mesh.position.z);
+      me.group.rotation.y = psi - Math.PI / 2;
+    }
     // wheels roll and steer
     S.wheelAngle -= (S.v * dt) / car.R;
     car.u.alloy.map.rotation = S.wheelAngle;
     for (const w of car.wheelSteered) w.rotation.y = S.steer;
     animDoors(dt);
-    if (S.phase === "enter") hero.update(dt, { speed: 0, grounded: true, turnRate: 0, facing: me.group.rotation.y, lookAt: null, talk: 0 });
+    if (S.phase === "enter") entryPose(dt, car, hero, me, psi);
     else heroPose(dt);
 
     // lights
@@ -1066,14 +1101,17 @@ export function createDriving(ctx) {
     let fov = 60;
     const kmh = S.speedAbs * 3.6;
     if (S.cam === 0) {
-      // chase: behind and above, the heading followed with a spring
+      // Keep the car in the lower third and lead the road farther as speed rises.
+      fov = 62 + 4 * smooth(35, 110, kmh);
       S.chaseYaw = lerpAngle(S.chaseYaw, psi, 1 - Math.exp(-dt * 3.2));
       const yaw = S.chaseYaw - S.lookYaw + S.lookBack;
       const fx = Math.cos(yaw), fz = -Math.sin(yaw);
+      const lead = 6 + 7 * smooth(0, 100, kmh);
+      const distance = S.chaseDist + 1.2 * smooth(30, 110, kmh);
       _p.set(mesh.position.x, mesh.position.y, mesh.position.z);
-      _look.set(_p.x + fx * 3, _p.y + 1.15 + S.lookPitch * -2, _p.z + fz * 3);
-      const from = { x: _p.x, y: _p.y + 1.3, z: _p.z };
-      const want = { x: _p.x - fx * S.chaseDist, y: _p.y + 1.9 + S.lookPitch * 3, z: _p.z - fz * S.chaseDist };
+      _look.set(_p.x + fx * lead, _p.y + 0.82 + S.lookPitch * -2, _p.z + fz * lead);
+      const from = { x: _p.x, y: _p.y + 1.35, z: _p.z };
+      const want = { x: _p.x - fx * distance, y: _p.y + 2.45 + S.lookPitch * 3, z: _p.z - fz * distance };
       _dir.set(want.x - from.x, want.y - from.y, want.z - from.z);
       const len = _dir.length();
       _dir.divideScalar(len);
