@@ -748,6 +748,7 @@ export function loadAvatarBody(renderer, url, { detail = false } = {}) {
       // Parts nobody sees from a third-person camera cost two skinned draws each (view and sun shadow): drop them.
       const hidden = detail ? /^(Underwear)$/ : /^(Underwear|Teeth|Tongue|EyeShadow|EyeTearLine)$/;
       if (hidden.test(o.name)) { o.visible = false; o.castShadow = false; return; }
+      if (o.name === "EyeTearLine") { o.visible = false; o.castShadow = false; return; }
       // The file's sheen/specular extensions make physical materials (a much heavier shader on an iGPU): plain standard ones look the same at this distance.
       if (!detail && o.material.isMeshPhysicalMaterial) {
         const p = o.material;
@@ -757,6 +758,17 @@ export function loadAvatarBody(renderer, url, { detail = false } = {}) {
       const m = o.material;
       for (const key of ["map", "normalMap", "roughnessMap"]) if (m[key]) m[key].anisotropy = maxAniso;
       m.envMapIntensity = 0.7;
+      if (detail && m.name === "Skin") {
+        m.roughness = 0.74;
+        m.envMapIntensity = 0.45;
+        // The source head mirrors its facial UVs; a strong tangent-space normal exposes that seam.
+        if (m.normalScale) m.normalScale.setScalar(0.38);
+      }
+      if (detail && m.name === "Eye") {
+        m.roughness = 0.18;
+        m.envMapIntensity = 1.15;
+      }
+      if (detail && m.name === "Mouth") m.roughness = 0.54;
       if (/^Hair/.test(m.name)) {
         if (m.map) { m.alphaTest = m.name === "HairStrands" ? 0.38 : 0.32; m.transparent = false; }
         m.side = THREE.DoubleSide;

@@ -42,18 +42,18 @@ function sculpt(p, hair) {
   }
   const front = ramp(0.028, 0.102, z) * ramp(1.51, 1.535, y);
   const eye = soft(Math.abs(x) - 0.0341, 0.022);
-  const upperLid = eye * soft(y - 1.669, 0.0065);
-  const lowerLid = eye * soft(y - 1.653, 0.0065);
+  const upperLid = eye * soft(y - 1.669, 0.0075);
+  const lowerLid = eye * soft(y - 1.653, 0.0075);
   const brow = soft(Math.abs(x) - 0.036, 0.025) * soft(y - 1.680, 0.009);
   const cheek = soft(Math.abs(x) - 0.049, 0.023) * soft(y - 1.629, 0.027);
   const jaw = soft(y - 1.554, 0.035) * ramp(0.018, 0.048, Math.abs(x));
-  const nose = soft(x, 0.021) * soft(y - 1.617, 0.021);
+  const nose = soft(x, 0.024) * soft(y - 1.617, 0.023);
   const mouth = soft(x, 0.030) * soft(y - 1.586, 0.011);
   const lip = soft(x,0.035)*soft(y-1.584,0.013);
   const corner = soft(Math.abs(x)-0.027,0.012)*soft(y-1.584,0.012);
-  const edited = new Vector3(x + front * (Math.sign(x)*(0.008*cheek-0.006*jaw) + x*0.10*nose - x*0.06*lip),
-    y + front * (-0.0033*upperLid + 0.0017*lowerLid + brow*(x>0 ? 0.001 : -0.002) + 0.0012*corner + 0.55*(y-1.584)*lip),
-    z + front * (0.007*cheek + 0.007*nose + 0.0045*mouth));
+  const edited = new Vector3(x + front * (Math.sign(x)*(0.008*cheek-0.003*jaw) + x*0.16*nose + x*0.035*lip),
+    y + front * (-0.0054*upperLid + 0.0025*lowerLid + brow*(x>0 ? 0.001 : -0.002) + 0.0012*corner + 0.72*(y-1.584)*lip),
+    z + front * (0.007*cheek + 0.008*nose + 0.0052*mouth + 0.0014*(upperLid+lowerLid)));
   const [fitX,fitY]=fitFacePixel(256+2000*edited.x,(1.82-edited.y)*2000);
   edited.x+=front*fitX/2000;
   edited.y-=front*fitY/2000;
@@ -228,6 +228,7 @@ const {data: texels, info} = await sharp(skin.getImage()).removeAlpha().raw().to
 const original = Buffer.from(texels);
 const skinNormal = root.listTextures().find(t => t.getName() === "Skin_Normal");
 const normalFace = await sharp(skinNormal.getImage()).removeAlpha().raw().toBuffer({resolveWithObject:true});
+const skinMask = new Uint8Array(info.width * info.height);
 const reference = "docs/reference/bengali-male-face-target.png";
 const rgb = await sharp(reference).removeAlpha().raw().toBuffer();
 const lighting = await sharp(reference).greyscale().blur(48).raw().toBuffer();
@@ -281,15 +282,15 @@ function paintFace(index, x, y, z) {
   const lips=soft(px-256,52)*soft(py-470,28);
   coverage*=1-Math.max(0.45*nostril,0.90*lid,0.10*lips);
   // Correct the broad photographic light gradient in sRGB before the engine lights the skin.
-  const exposure=0.82*(160/Math.max(90,lighting[sample]))**0.65;
+  const exposure=0.90*(160/Math.max(90,lighting[sample]))**0.65;
   for(let c=0;c<3;c++){
-    const pigment=clamp(10+rgb[3*sample+c]*exposure,0,255);
+    const pigment=clamp(8+rgb[3*sample+c]*exposure*[1.02,1,0.98][c],0,255);
     texels[index+c]=Math.round(original[index+c]*(1-coverage)+pigment*coverage);
   }
 }
 
 function softenForehead(index,x,y,z){
-  const strength=0.46*ramp(0.045,0.095,z)*ramp(1.678,1.695,y)*ramp(1.742,1.720,y)*soft(x,0.075);
+  const strength=0.20*ramp(0.045,0.095,z)*ramp(1.678,1.695,y)*ramp(1.742,1.720,y)*soft(x,0.075);
   if(!strength) return;
   const flat=[128,128,255];
   for(let c=0;c<3;c++) normalFace.data[index+c]=Math.round(normalFace.data[index+c]*(1-strength)+flat[c]*strength);
@@ -310,6 +311,41 @@ function paintTriangles(prim, points, atlas, paint) {
         const u=((y1-y2)*(x-x2)+(x2-x1)*(y-y2))/det,v=((y2-y0)*(x-x2)+(x0-x2)*(y-y2))/det,s=1-u-v;
         if(Math.min(u,v,s)>=0) paint((y*w+x)*channels,u*A.x+v*B.x+s*C.x,u*A.y+v*B.y+s*C.y,u*A.z+v*B.z+s*C.z);
       }
+    }
+  }
+}
+
+function rasterAtlas(prim, atlas, mask) {
+  const {width:w,height:h}=atlas, uv=prim.getAttribute("TEXCOORD_0"), ids=prim.getIndices().getArray();
+  const pixels=Array.from({length:uv.getCount()},(_,i)=>{const [u,v]=uv.getElement(i,[]);return [u*w-0.5,v*h-0.5];});
+  for(let i=0;i<ids.length;i+=3){
+    const [[x0,y0],[x1,y1],[x2,y2]]=[pixels[ids[i]],pixels[ids[i+1]],pixels[ids[i+2]]];
+    const det=(y1-y2)*(x0-x2)+(x2-x1)*(y0-y2);
+    if(Math.abs(det)<1e-8) continue;
+    for(let y=Math.max(0,Math.ceil(Math.min(y0,y1,y2)));y<=Math.min(h-1,Math.floor(Math.max(y0,y1,y2)));y++){
+      for(let x=Math.max(0,Math.ceil(Math.min(x0,x1,x2)));x<=Math.min(w-1,Math.floor(Math.max(x0,x1,x2)));x++){
+        const a=((y1-y2)*(x-x2)+(x2-x1)*(y-y2))/det,b=((y2-y0)*(x-x2)+(x0-x2)*(y-y2))/det;
+        if(Math.min(a,b,1-a-b)>=0) mask[y*w+x]=1;
+      }
+    }
+  }
+}
+
+// Pad every skin UV island so mipmaps sample nearby skin instead of the atlas' black background.
+function bleedAtlas(images, mask, radius=12) {
+  const count=mask.length, queue=new Int32Array(count), distance=new Uint8Array(count).fill(255);
+  let read=0,write=0;
+  for(let i=0;i<count;i++) if(mask[i]){distance[i]=0;queue[write++]=i;}
+  while(read<write){
+    const from=queue[read++], d=distance[from];
+    if(d>=radius) continue;
+    const x=from%info.width, next=[];
+    if(x) next.push(from-1); if(x+1<info.width) next.push(from+1);
+    if(from>=info.width) next.push(from-info.width); if(from+info.width<count) next.push(from+info.width);
+    for(const to of next){
+      if(distance[to]!==255) continue;
+      distance[to]=d+1;queue[write++]=to;
+      for(const image of images) for(let c=0;c<image.channels;c++) image.data[to*image.channels+c]=image.data[from*image.channels+c];
     }
   }
 }
@@ -346,6 +382,7 @@ for(const node of root.listNodes()){
     const editedPoints=points.map(point=>sculptPoint(point,name,hair));
     if(name==="Polo_TIU") capPoloTears(prim,editedPoints);
     if(prim.getMaterial().getName()==="Skin"){
+      rasterAtlas(prim,info,skinMask);
       paintTriangles(prim,editedPoints,info,paintFace);
       paintTriangles(prim,editedPoints,normalFace.info,softenForehead);
     }
@@ -367,6 +404,7 @@ for(const node of root.listNodes()){
     }
   }
 }
+bleedAtlas([{data:texels,channels:info.channels},{data:normalFace.data,channels:normalFace.info.channels}],skinMask);
 skin.setImage(await sharp(texels,{raw:info}).webp({quality:94}).toBuffer());
 skinNormal.setImage(await sharp(normalFace.data,{raw:normalFace.info}).webp({quality:94}).toBuffer());
 for(let y=0;y<capImage.info.height;y++)for(let x=0;x<capImage.info.width;x++){
@@ -381,7 +419,7 @@ const originalEye=Buffer.from(eye.data);
 for(let y=0;y<eye.info.height;y++) for(let x=0;x<eye.info.width;x++){
   const r=Math.hypot((x+0.5)/eye.info.width-0.5,(y+0.5)/eye.info.height-0.5);
   const mask=ramp(0.29,0.25,r);
-  const scale=1-0.12*mask;
+  const scale=1-0.18*mask;
   const sx=Math.round(eye.info.width/2+(x-eye.info.width/2)*scale);
   const sy=Math.round(eye.info.height/2+(y-eye.info.height/2)*scale);
   for(let c=0;c<3;c++) eye.data[(y*eye.info.width+x)*3+c]=originalEye[(sy*eye.info.width+sx)*3+c]*(1-mask*[0.34,0.50,0.60][c]);
@@ -462,7 +500,10 @@ for(let i=0;i<strandImage.data.length;i+=4){
 }
 strands.setImage(await sharp(strandImage.data,{raw:strandImage.info}).webp({quality:94,alphaQuality:100}).toBuffer());
 for(const material of root.listMaterials()){
-  if(material.getName()==="Skin") material.setRoughnessFactor(0.92);
+  if(material.getName()==="Skin") material.setRoughnessFactor(0.74);
+  if(material.getName()==="Eye") material.setRoughnessFactor(0.18);
+  if(material.getName()==="EyeTearLine") material.setRoughnessFactor(0.12);
+  if(material.getName()==="Mouth") material.setRoughnessFactor(0.54);
   if(material.getName()==="HairCap") material.setRoughnessFactor(0.82);
   if(material.getName()==="HairStrands") material.setRoughnessFactor(0.72);
   if(material.getName()==="Polo_TIU") material.setNormalScale(0.18).setRoughnessFactor(0.92);
