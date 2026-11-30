@@ -1386,6 +1386,7 @@ export function makeCharacter(kit, opts = {}) {
   const innerMouthMeshes = [];
   const bodyMeshes = []; // the body's own meshes (before clothes and gear are added), for the distance LOD
   const windHair = [];
+  const windCloth = [];
   const hairWind = { x: 0.25, z: 0.97, strength: 0.14, time: Math.random() * 20 };
   model.traverse((o) => {
     if (!o.isMesh) return;
@@ -1409,6 +1410,32 @@ export function makeCharacter(kit, opts = {}) {
       };
       o.material.customProgramCacheKey = () => "tv-hair-wind-v1";
       windHair.push(state);
+    }
+    if (o.name === "Polo_TIU" && o.geometry.getAttribute("_cloth")) {
+      const state = { shader: null, vertices: o.geometry.getAttribute("_cloth").count };
+      o.material.onBeforeCompile = (shader) => {
+        state.shader = shader;
+        shader.uniforms.uClothTime = { value: hairWind.time };
+        shader.uniforms.uClothWind = { value: new THREE.Vector3() };
+        shader.uniforms.uClothMotion = { value: new THREE.Vector2() };
+        shader.vertexShader = shader.vertexShader
+          .replace("#include <common>", "#include <common>\nattribute vec4 _cloth; uniform float uClothTime; uniform vec3 uClothWind; uniform vec2 uClothMotion;")
+          .replace("#include <begin_vertex>", `#include <begin_vertex>
+            float clothFlex = _cloth.y * _cloth.y;
+            float clothWind = length(uClothWind.xz);
+            float clothGust = 0.76 + 0.18 * sin(uClothTime * 2.0 + _cloth.x * 6.28318)
+              + 0.06 * sin(uClothTime * 4.7 + _cloth.x * 15.0);
+            float clothStep = sin(uClothTime * 8.0 + _cloth.x * 6.28318);
+            float clothScale = mix(1.0, 0.42, _cloth.w);
+            transformed.x += clothFlex * clothScale * (uClothWind.x * clothGust * 0.010
+              + _cloth.z * uClothMotion.y * 0.0018);
+            transformed.z += clothFlex * clothScale * (uClothWind.z * clothGust * 0.010
+              + uClothMotion.x * (0.0018 + 0.0012 * clothStep));
+            transformed.y += clothFlex * clothScale * (clothWind * abs(clothGust - 0.76) * 0.002
+              + uClothMotion.x * clothStep * 0.0012);`);
+      };
+      o.material.customProgramCacheKey = () => "tv-cloth-wind-v1";
+      windCloth.push(state);
     }
     if (o.morphTargetDictionary && "mouthSmile" in o.morphTargetDictionary) faces.push(o);
     if (o.morphTargetDictionary && "eyeBlink" in o.morphTargetDictionary) lidMeshes.push(o); // the TechnoVerse avatar: body, lashes
@@ -2297,6 +2324,15 @@ export function makeCharacter(kit, opts = {}) {
         uniforms.uHairTime.value = hairWind.time;
         uniforms.uHairWind.value.set(hairWind.x * hairWind.strength, 0, hairWind.z * hairWind.strength);
       }
+      const travel = clamp((s?.speed || 0) / 4, 0, 1.25);
+      const turn = clamp((s?.turnRate || 0) / 5, -1, 1);
+      for (const state of windCloth) {
+        const uniforms = state.shader?.uniforms;
+        if (!uniforms) continue;
+        uniforms.uClothTime.value = hairWind.time;
+        uniforms.uClothWind.value.set(hairWind.x * hairWind.strength, 0, hairWind.z * hairWind.strength);
+        uniforms.uClothMotion.value.set(travel, turn);
+      }
     },
     /** direction is in the character's local x/z plane; strength 0..1 is calm to strong wind */
     setHairWind(x = 0, z = 1, strength = 0.14) {
@@ -2304,9 +2340,15 @@ export function makeCharacter(kit, opts = {}) {
       hairWind.x = x / length;
       hairWind.z = z / length;
       hairWind.strength = clamp(strength, 0, 1);
-      return { x: hairWind.x, z: hairWind.z, strength: hairWind.strength, cards: windHair.length ? 1991 : 0 };
+      for (const state of windHair) state.shader?.uniforms.uHairWind.value
+        .set(hairWind.x * hairWind.strength, 0, hairWind.z * hairWind.strength);
+      for (const state of windCloth) state.shader?.uniforms.uClothWind.value
+        .set(hairWind.x * hairWind.strength, 0, hairWind.z * hairWind.strength);
+      return { x: hairWind.x, z: hairWind.z, strength: hairWind.strength, cards: windHair.length ? 1991 : 0,
+        clothVertices: windCloth.reduce((sum, state) => sum + state.vertices, 0) };
     },
-    hairWind: () => ({ x: hairWind.x, z: hairWind.z, strength: hairWind.strength, cards: windHair.length ? 1991 : 0 }),
+    hairWind: () => ({ x: hairWind.x, z: hairWind.z, strength: hairWind.strength, cards: windHair.length ? 1991 : 0,
+      clothVertices: windCloth.reduce((sum, state) => sum + state.vertices, 0) }),
     /** the hair and polo spring bones of the TechnoVerse avatars (0 on every other body) */
     springBones: () => chains.reduce((a, c) => a + c.bones.length, 0),
     /** true when update() accepts `getUp` (the hands are planted with palms flat only on the TechnoVerse avatar; other bodies keep rest fingers) */

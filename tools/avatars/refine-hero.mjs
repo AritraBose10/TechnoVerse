@@ -429,6 +429,26 @@ for(const prim of strandNode.getMesh().listPrimitives()){
   prim.setAttribute("_WIND",doc.createAccessor("HairWind").setType("VEC3").setArray(wind));
 }
 
+// Encode cloth flexibility without adding bones to the production skeleton. The
+// shader moves only the free hem and sleeve cuffs; the chest, collar and armholes
+// remain fully controlled by the existing skin weights.
+const poloNode=root.listNodes().find(n=>n.getName()==="Polo_TIU");
+for(const prim of poloNode.getMesh().listPrimitives()){
+  const pos=prim.getAttribute("POSITION"), count=pos.getCount();
+  const frame=new Matrix4().fromArray(poloNode.getSkin().listJoints()[0].getWorldMatrix())
+    .multiply(new Matrix4().fromArray(poloNode.getSkin().getInverseBindMatrices().getElement(0,[])));
+  const cloth=new Float32Array(count*4);
+  for(let i=0;i<count;i++){
+    const point=new Vector3().fromArray(pos.getElement(i,[])).applyMatrix4(frame);
+    const hem=ramp(1.015,0.855,point.y)*(1-ramp(0.26,0.32,Math.abs(point.x)));
+    const sleeve=ramp(0.17,0.285,Math.abs(point.x))*ramp(1.17,1.29,point.y)*(1-ramp(1.43,1.53,point.y));
+    const flexibility=Math.max(hem,0.48*sleeve);
+    const phase=((Math.sin(point.x*613+point.y*277+point.z*431)*43758.5)%1+1)%1;
+    cloth.set([phase,flexibility,Math.sign(point.x)||1,sleeve],i*4);
+  }
+  prim.setAttribute("_CLOTH",doc.createAccessor("PoloClothMotion").setType("VEC4").setArray(cloth));
+}
+
 const lashes=root.listTextures().find(t=>t.getName()==="Lash_BaseColor");
 const lash=await sharp(lashes.getImage()).ensureAlpha().raw().toBuffer({resolveWithObject:true});
 for(let i=3;i<lash.data.length;i+=4) lash.data[i]=Math.round(lash.data[i]*0.58);
