@@ -106,8 +106,8 @@
     {
       "id": "pnb-atm",
       "kind": "atm",
-      "x": 28.5,
-      "z": 7.2,
+      "x": -40,
+      "z": 9.4,
       "width": 3.4,
       "depth": 3,
       "height": 3.3,
@@ -115,7 +115,7 @@
         2
       ],
       "status": "estimated",
-      "note": "Captain (2026-12-02): the ATM is south of the tower, on the entrance side. Exact x and depth along the boundary are estimates."
+      "note": "Captain (2026-12-02): south of the tower. Position from his Street View pano (22.5753251, 88.4283888, yaw 291-330): camera at local x -42, z 14, ATM about 10-14 m ahead on bearing ~300-310 deg, so x ~-40; z set to 9.4 so the kiosk stands on the pavement in front of the fence, as in the frame. Accurate to a few metres."
     },
     {
       "id": "north-boundary",
