@@ -77,7 +77,17 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
         for (let x = a; x < b; x += 0.2) B.box(M.steelBlue, x, x + 0.018, 0.65, 2.1, item.z - 0.01, item.z + 0.01);
         for (let x = a; x <= b; x += 4.5) B.box(M.brickTile, x - 0.2, x + 0.2, 0, 2.3, item.z - 0.25, item.z + 0.25);
         boxCollider(a, b, 0, 2.1, item.z - 0.17, item.z + 0.17);
+        if (item.portraits) for (let x = Math.max(a, 66) + 1; x < b - 1.5; x += 2.3) {
+          // Grey-and-white portrait boards leaning on the kerb side of the grille (57 s).
+          B.box(white, x, x + 1.7, 0.55, 1.75, item.z + 0.2, item.z + 0.24);
+          B.box(dark, x + 0.5, x + 1.2, 0.85, 1.6, item.z + 0.24, item.z + 0.255);
+        }
       }
+    } else if (item.kind === "hoardwall") {
+      const { x0, x1, z, height: h } = item;
+      B.box(blue, x0, x1, 0, h, z - 0.06, z + 0.06);
+      for (let x = x0; x < x1; x += 0.45) B.box(dark, x, x + 0.05, 0, h, z + 0.06, z + 0.09);
+      boxCollider(x0, x1, 0, h, z - 0.06, z + 0.09);
     } else if (item.kind === "gate") {
       // Half-open side gate, with a clear driveway on its west/left half as seen at 50 s.
       const a = item.x, b = item.x + item.width / 2 - 0.25, z = item.z;

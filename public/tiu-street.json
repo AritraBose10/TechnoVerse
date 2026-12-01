@@ -115,7 +115,7 @@
       "id": "north-boundary",
       "kind": "fence",
       "x0": 54,
-      "x1": 119,
+      "x1": 100,
       "z": 2,
       "gaps": [
         [
@@ -123,10 +123,26 @@
           63
         ]
       ],
+      "portraits": true,
       "seconds": [
-        50
+        50,
+        57
       ],
       "status": "observed"
+    },
+    {
+      "id": "north-hoarding-wall",
+      "kind": "hoardwall",
+      "x0": 100,
+      "x1": 119,
+      "z": 2,
+      "height": 2.7,
+      "seconds": [
+        57,
+        60
+      ],
+      "status": "observed",
+      "note": "Solid blue corrugated sheet wall past the portrait fence, trees behind (new full recording, 54-60 s)."
     },
     {
       "id": "north-gate",
