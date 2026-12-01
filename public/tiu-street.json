@@ -100,8 +100,8 @@
     {
       "id": "pnb-atm",
       "kind": "atm",
-      "x": 51,
-      "z": 3.2,
+      "x": 28.5,
+      "z": 7.2,
       "width": 3.4,
       "depth": 3,
       "height": 3.3,
@@ -109,7 +109,7 @@
         2
       ],
       "status": "estimated",
-      "note": "Position along the street not confirmed: the 2 s and 50 s frames cannot be reconciled with x=51. Captain unsure (2026-12-02)."
+      "note": "Captain (2026-12-02): the ATM is south of the tower, on the entrance side. Exact x and depth along the boundary are estimates."
     },
     {
       "id": "north-boundary",
@@ -398,7 +398,7 @@
     {
       "id": "hoarding-6",
       "kind": "banner",
-      "x": 28,
+      "x": 34,
       "z": 6.72,
       "width": 1.9,
       "height": 3.2,
@@ -471,14 +471,14 @@
       "label": "ATM and curved tower",
       "seconds": 2,
       "camera": [
-        55,
+        40,
         1.7,
-        17
+        19
       ],
       "target": [
-        36,
-        12,
-        -6
+        32,
+        10,
+        -4
       ]
     },
     {
