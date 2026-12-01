@@ -27,7 +27,7 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
   const atlas = picture(1024, 256, (ctx) => {
     signEntries.forEach((item, index) => {
       const y = index * 128;
-      ctx.fillStyle = item.kind === "atm" ? "#7b2436" : "#33345e";
+      ctx.fillStyle = item.kind === "atm" ? "#b02a2c" : "#33345e";
       ctx.fillRect(0, y, 1024, 128);
       ctx.textAlign = "center";
       ctx.fillStyle = "#fff6c9";
@@ -63,7 +63,10 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
     if (item.status === "unverified") continue;
     if (item.kind === "atm") {
       const { x, z, width: w, depth: d, height: h } = item;
-      B.box(M.plasterCream, x - w / 2, x + w / 2, 0, h, z - d, z - 0.3);
+      B.box(yellow, x - w / 2, x + w / 2, 0, h, z - d, z - 0.3); // red/yellow PNB kiosk (new reference frame)
+      B.box(white, x - w / 2 - 0.25, x - w / 2 + 0.85, 0.3, 2.4, z - 0.1, z - 0.05); // portrait flex leaning on the kiosk
+      B.box(dark, x - w / 2 + 0.05, x - w / 2 + 0.55, 1.2, 1.9, z - 0.05, z - 0.04);
+      B.box(green, x - w / 2 - 0.25, x - w / 2 + 0.85, 0.3, 0.8, z - 0.05, z - 0.04);
       B.box(dark, x - w * 0.34, x + w * 0.34, 0.15, 2.45, z - 0.29, z - 0.24);
       B.box(green, x - w * 0.31, x + w * 0.31, 0.2, 2.35, z - 0.23, z - 0.2);
       B.box(M.aluminium, x - 0.035, x + 0.035, 0.2, 2.4, z - 0.2, z - 0.16);
@@ -184,6 +187,15 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
       B.box(blue, x + w / 2 - 0.55, x + w / 2, 0, h, z - d / 2 - 0.01, z + d / 2 + 0.01);
       B.box(M.concrete, x - w / 2 - 0.1, x + w / 2 + 0.1, 0, 0.1, z - d / 2 - 0.1, z + d / 2 + 0.1);
       boxCollider(x - w / 2, x + w / 2, 0, h, z - d / 2, z + d / 2);
+    } else if (item.kind === "checkershop") {
+      // Blue-and-white tiled shop front on the junction side of the small mapped building (82-88 s), upper storey blue with a yellow signal bracket.
+      const { x, z0, z1 } = item, step = 0.5;
+      B.box(white, x - 0.12, x, 0, 3.1, z0, z1);
+      for (let k = 0, z = z0; z < z1 - 0.01; z += step, k++) for (let j = 0, y = 0; y < 3.0; y += step, j++) if ((k + j) % 2 === 0) B.box(blue, x - 0.14, x - 0.12, y, Math.min(y + step, 3.1), z, Math.min(z + step, z1));
+      B.box(blue, x - 0.14, x, 3.1, 5.2, z0, z1);
+      for (const y of [3.7, 4.4]) B.box(white, x - 0.16, x - 0.14, y, y + 0.08, z0 + 0.4, z1 - 0.4);
+      B.box(yellow, x - 0.2, x - 0.14, 2.2, 2.6, z0 + 1.2, z0 + 3.2);
+      boxCollider(x - 0.14, x + 2, 0, 5.2, z0, z1);
     } else if (item.kind === "bunting") {
       for (let i = 0; i < 32; i++) {
         const t = i / 31, [x, y, z] = item.from.map((v, axis) => v + (item.to[axis] - v) * t);

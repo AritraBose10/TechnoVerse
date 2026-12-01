@@ -6,6 +6,12 @@
   "source": "20261201-1903-18.3906424.mp4; January 2026 Street View",
   "campusTrees": [
     {
+      "x": 93,
+      "z": 8,
+      "kind": "neem",
+      "scale": 1.3
+    },
+    {
       "x": -35,
       "z": 3,
       "kind": "palm",
@@ -452,6 +458,19 @@
         88
       ],
       "status": "observed"
+    },
+    {
+      "id": "checker-shop",
+      "kind": "checkershop",
+      "x": 122.1,
+      "z0": -2.6,
+      "z1": 5.9,
+      "seconds": [
+        82,
+        88
+      ],
+      "status": "observed",
+      "note": "Blue/white checkered shopfront on the small mapped building ov348 (x 122-125); facing assumed toward the junction."
     },
     {
       "id": "median-block",
