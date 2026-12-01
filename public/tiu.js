@@ -43,6 +43,13 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
   const M = makeMaterials();
   // The curved facade has alternating pale panels, not heavy horizontal floor bands (video 2 s).
   const paleGlazing = new THREE.MeshStandardMaterial({ color: "#b6c6be", metalness: 0.3, roughness: 0.37, envMapIntensity: 0.8 });
+  // Photo of the real curved curtain wall (video 2 s), tiled: 12 m wide and 6.2 m tall per tile.
+  const glassPhotoTex = new THREE.TextureLoader().load("/textures/tiu/tower-glass.jpg");
+  glassPhotoTex.colorSpace = THREE.SRGBColorSpace;
+  glassPhotoTex.wrapS = glassPhotoTex.wrapT = THREE.RepeatWrapping;
+  glassPhotoTex.repeat.set(1 / 12, 1 / 6.2);
+  glassPhotoTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const glassPhoto = new THREE.MeshStandardMaterial({ map: glassPhotoTex, metalness: 0.2, roughness: 0.42, envMapIntensity: 0.7 });
   const streaks = streakMaterial();
   const G = new THREE.Group();
   G.position.set(mid[0], 0, mid[1]);
@@ -391,25 +398,23 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       B.box(M.plaster, XN, XN + rd - r, Y_POD, 3 * F + 0.35, cz - 0.3, cz);
       B.ring(M.plaster, cx, cz, r - 0.6, rd, a0, a1, Y_POD + 0.001, false);
       // Narrow pale columns alternate with blue-green glazing, including the lower drum.
-      B.arc(M.glass, cx, cz, r, a0, a1, 3 * F + 0.35, yTop);
+      B.arc(glassPhoto, cx, cz, r, a0, a1, 3 * F + 0.35, yTop);
       const nV = 13;
       for (let i = 1; i < nV; i += 2) {
         const start = a0 + ((a1 - a0) * i) / nV;
         const end = a0 + ((a1 - a0) * (i + 1)) / nV;
-        B.arc(paleGlazing, cx, cz, r + 0.015, start, end, 3 * F + 0.35, yTop, { segs: 2 });
         B.arc(paleGlazing, cx, cz, rd - 0.105, start, end, Y_POD + 0.75, 3 * F - 0.55, { segs: 2 });
       }
       for (let i = 0; i <= nV; i++) {
         const a = a0 + ((a1 - a0) * i) / nV;
         const m = new THREE.Matrix4().makeRotationY(a).setPosition(cx + (r + 0.04) * Math.sin(a), (3 * F + 0.35 + yTop) / 2, cz + (r + 0.04) * Math.cos(a));
-        B.obox(M.aluminium, m, 0.06, yTop - 3 * F - 0.35, 0.1);
         if (i < nV) {
           const am = a + (a1 - a0) / nV / 2;
           const md = new THREE.Matrix4().makeRotationY(am).setPosition(cx + (rd - 0.08) * Math.sin(am), (Y_POD + 0.75 + 3 * F - 0.55) / 2, cz + (rd - 0.08) * Math.cos(am));
           B.obox(M.aluminium, md, 0.06, 3 * F - 0.55 - Y_POD - 0.75, 0.1);
         }
       }
-      for (let y = 3 * F + 0.35 + 1.23; y < yTop - 0.3; y += 1.23) B.arc(M.aluminium, cx, cz, r + 0.07, a0, a1, y - 0.025, y + 0.025);
+      // (the photo carries the mullions and transoms of the upper drum)
       // Thin transoms continue the vertical grid; the broad bands belong only to the lower drum.
       // cornice with the group's name, and the logo standing above it
       const rc = r + 0.35;

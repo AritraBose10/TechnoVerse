@@ -22,6 +22,7 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
     const [x, z] = worldPoint((a + b) / 2, (c + d) / 2);
     deferBox(b - a, y1 - y0, d - c, x, (y0 + y1) / 2, z, phi);
   };
+  const photoMats = {};
   const signEntries = data.items.filter((item) => item.kind === "atm" || item.kind === "board");
   const atlas = picture(1024, 256, (ctx) => {
     signEntries.forEach((item, index) => {
@@ -154,6 +155,19 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
       if (item.stickers) for (let k = 0; k < 6; k++) B.box(k % 2 ? green : white, x - 0.085, x + 0.085, 1.4 + k * 0.42, 1.75 + k * 0.42, z + 0.085, z + 0.1);
       const [wx, wz] = worldPoint(x, z);
       deferCylinder(h / 2, 0.1, wx, h / 2, wz);
+    } else if (item.kind === "photoboard") {
+      // Free-standing board carrying a crop of the recording (one shared material per texture).
+      if (!photoMats[item.texture]) {
+        const tex = new THREE.TextureLoader().load(item.texture);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        photoMats[item.texture] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 });
+      }
+      const { x, z, y, width: w, height: h } = item;
+      B.quad(photoMats[item.texture], [[x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z]], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 0, 1]);
+      B.box(M.aluminium, x - w / 2 - 0.05, x - w / 2 + 0.02, 0, y + h + 0.05, z - 0.06, z - 0.01);
+      B.box(M.aluminium, x + w / 2 - 0.02, x + w / 2 + 0.05, 0, y + h + 0.05, z - 0.06, z - 0.01);
+      B.box(M.aluminium, x - w / 2 - 0.05, x + w / 2 + 0.05, y - 0.04, y, z - 0.06, z + 0.005);
+      B.box(M.aluminium, x - w / 2 - 0.05, x + w / 2 + 0.05, y + h, y + h + 0.05, z - 0.06, z + 0.005);
     } else if (item.kind === "block") {
       const { x, z, width: w, depth: d, height: h } = item;
       B.box(white, x - w / 2, x + w / 2, 0, h, z - d / 2, z + d / 2);

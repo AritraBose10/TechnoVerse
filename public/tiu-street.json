@@ -384,7 +384,7 @@
     {
       "id": "hoarding-5",
       "kind": "banner",
-      "x": 20.5,
+      "x": 24.5,
       "z": 6.72,
       "width": 1.9,
       "height": 3.2,
@@ -447,6 +447,20 @@
       "height": 0.9,
       "seconds": [
         82
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "group-board",
+      "kind": "photoboard",
+      "texture": "/textures/tiu/board-group.jpg",
+      "x": 17.8,
+      "z": 4.9,
+      "y": 1.1,
+      "width": 2.6,
+      "height": 1.43,
+      "seconds": [
+        40
       ],
       "status": "observed"
     }
