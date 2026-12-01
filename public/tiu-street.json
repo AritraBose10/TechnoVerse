@@ -108,7 +108,8 @@
       "seconds": [
         2
       ],
-      "status": "observed"
+      "status": "estimated",
+      "note": "Position along the street not confirmed: the 2 s and 50 s frames cannot be reconciled with x=51. Captain unsure (2026-12-02)."
     },
     {
       "id": "north-boundary",
