@@ -15,6 +15,7 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
   const flat = (color, roughness = 0.8) => new THREE.MeshStandardMaterial({ color, roughness });
   const tin = flat("#777b70"), green = flat("#395d43"), wood = flat("#6e5940");
   const dark = flat("#202829"), red = flat("#7d2331"), yellow = flat("#d3ad41");
+  const orange = flat("#c4551e"); // one new material; everything else reuses the set
   const blue = flat("#365e78"), bottle = flat("#779ca1", 0.28), white = M.railWhite;
   const worldPoint = (x, z) => [mid[0] + x * Math.cos(phi) + z * Math.sin(phi), mid[1] - x * Math.sin(phi) + z * Math.cos(phi)];
   const boxCollider = (a, b, y0, y1, c, d) => {
@@ -92,6 +93,7 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
       const roof = item.roof === "green" ? green : tin;
       B.quad(roof, [[a - 0.25, 2.28, z + 0.6], [b + 0.25, 2.28, z + 0.6], [b + 0.25, 2.75, z - d - 0.2], [a - 0.25, 2.75, z - d - 0.2]], [[0, 0], [w, 0], [w, d], [0, d]], [0, 1, 0]);
       for (let px = a; px < b; px += 0.32) B.box(roof, px, px + 0.04, 2.28, 2.33, z - 0.2, z + 0.6);
+      for (let k = 0, px = a - 0.1; px < b + 0.1; px += 0.42, k++) B.box(green, px, px + 0.2, 2.28 - 0.22 - (k % 3) * 0.14, 2.3, z + 0.52, z + 0.62); // vines hanging off the roof edge
       B.box(red, a + 0.15, b - 1.05, 0, 0.86, z - 0.55, z + 0.05);
       B.box(white, a + 0.12, b - 1, 0.86, 0.93, z - 0.6, z + 0.1);
       for (const y of [1.1, 1.65]) B.box(wood, a + 0.2, b - 0.2, y, y + 0.06, z - d + 0.2, z - d + 0.7);
@@ -117,6 +119,16 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
         for (const y of [0.45, 0.8, 1.15]) B.box(material, a, b, y, y + 0.04, z - 0.025, z + 0.025);
         for (let x = a; x < b; x += median ? 1.6 : 0.35) B.box(material, x - 0.025, x + 0.025, 0.15, 1.2, z - 0.025, z + 0.025);
         boxCollider(a, b, 0, 1.2, z - 0.06, z + 0.06);
+        if (item.frames) {
+          const colours = [green, yellow, blue, red];
+          for (let x = a + 1.1, k = 0; x < b - 0.6; x += 1.9, k++) {
+            const c = colours[k % 4], s = 0.5, y0 = 0.55 + (k % 2) * 0.12;
+            B.box(c, x, x + s, y0, y0 + 0.035, z + 0.04, z + 0.07);
+            B.box(c, x, x + s, y0 + s - 0.035, y0 + s, z + 0.04, z + 0.07);
+            B.box(c, x, x + 0.035, y0, y0 + s, z + 0.04, z + 0.07);
+            B.box(c, x + s - 0.035, x + s, y0, y0 + s, z + 0.04, z + 0.07);
+          }
+        }
       }
     } else if (item.kind === "board") {
       sign(item, item.x - 0.65, item.x + 0.65, item.y, item.y + 1.5, item.z + 0.1);
@@ -124,6 +136,30 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
       for (const dx of [-1.1, 1.1]) B.box(blue, item.x + dx - 0.04, item.x + dx + 0.04, 0, 1.15, item.z - 0.1, item.z + 0.1);
       B.box(white, item.x - 1.1, item.x + 1.1, 0.8, 1.1, item.z - 0.04, item.z + 0.04);
       boxCollider(item.x - 1.1, item.x + 1.1, 0, 1.15, item.z - 0.1, item.z + 0.1);
+    } else if (item.kind === "banner") {
+      // Hoarding hung on the boundary: coloured field, darker header and footer, a lighter panel for the portrait.
+      const w = item.width || 1.9, h = item.height || 3.2, y = item.y ?? 0.45, z = item.z ?? 6.72, base = item.color === "blue" ? blue : orange;
+      B.box(base, item.x - w / 2, item.x + w / 2, y, y + h, z - 0.03, z + 0.03);
+      B.box(item.color === "blue" ? dark : red, item.x - w / 2, item.x + w / 2, y + h - 0.5, y + h, z + 0.03, z + 0.045);
+      B.box(item.color === "blue" ? dark : red, item.x - w / 2, item.x + w / 2, y, y + 0.35, z + 0.03, z + 0.045);
+      B.box(M.plasterCream, item.x - 0.42, item.x + 0.42, y + h * 0.36, y + h * 0.36 + 1.1, z + 0.03, z + 0.05);
+      for (const px of [item.x - w / 2, item.x + w / 2]) B.box(wood, px - 0.025, px + 0.025, 0, y + h + 0.1, z - 0.05, z);
+    } else if (item.kind === "pole") {
+      const { x, z, height: h } = item, mat = item.color === "orange" ? yellow : M.aluminium;
+      B.cyl(mat, x, z, 0.09, 0, h, 8);
+      if (item.signal) {
+        B.box(dark, x - 0.16, x + 0.16, h - 1.15, h - 0.2, z + 0.08, z + 0.34);
+        [[red, 0.95], [yellow, 0.68], [green, 0.41]].forEach(([m, d]) => B.box(m, x - 0.08, x + 0.08, h - d - 0.06, h - d + 0.06, z + 0.34, z + 0.37));
+      }
+      if (item.stickers) for (let k = 0; k < 6; k++) B.box(k % 2 ? green : white, x - 0.085, x + 0.085, 1.4 + k * 0.42, 1.75 + k * 0.42, z + 0.085, z + 0.1);
+      const [wx, wz] = worldPoint(x, z);
+      deferCylinder(h / 2, 0.1, wx, h / 2, wz);
+    } else if (item.kind === "block") {
+      const { x, z, width: w, depth: d, height: h } = item;
+      B.box(white, x - w / 2, x + w / 2, 0, h, z - d / 2, z + d / 2);
+      B.box(blue, x + w / 2 - 0.55, x + w / 2, 0, h, z - d / 2 - 0.01, z + d / 2 + 0.01);
+      B.box(M.concrete, x - w / 2 - 0.1, x + w / 2 + 0.1, 0, 0.1, z - d / 2 - 0.1, z + d / 2 + 0.1);
+      boxCollider(x - w / 2, x + w / 2, 0, h, z - d / 2, z + d / 2);
     } else if (item.kind === "bunting") {
       for (let i = 0; i < 32; i++) {
         const t = i / 31, [x, y, z] = item.from.map((v, axis) => v + (item.to[axis] - v) * t);

@@ -248,7 +248,8 @@
         65,
         75
       ],
-      "status": "observed"
+      "status": "observed",
+      "frames": true
     },
     {
       "id": "north-median",
@@ -323,6 +324,131 @@
         8,
         16
       ]
+    },
+    {
+      "id": "hoarding-1",
+      "kind": "banner",
+      "x": -26,
+      "z": 6.72,
+      "width": 1.9,
+      "height": 3.2,
+      "color": "orange",
+      "seconds": [
+        27,
+        40
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "hoarding-2",
+      "kind": "banner",
+      "x": -16,
+      "z": 6.72,
+      "width": 1.9,
+      "height": 3.2,
+      "color": "orange",
+      "seconds": [
+        27,
+        40
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "hoarding-3",
+      "kind": "banner",
+      "x": -5,
+      "z": 6.72,
+      "width": 1.9,
+      "height": 3.2,
+      "color": "blue",
+      "seconds": [
+        27,
+        40
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "hoarding-4",
+      "kind": "banner",
+      "x": 3.2,
+      "z": 6.72,
+      "width": 1.9,
+      "height": 3.2,
+      "color": "orange",
+      "seconds": [
+        27,
+        40
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "hoarding-5",
+      "kind": "banner",
+      "x": 20.5,
+      "z": 6.72,
+      "width": 1.9,
+      "height": 3.2,
+      "color": "orange",
+      "seconds": [
+        27,
+        40
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "hoarding-6",
+      "kind": "banner",
+      "x": 28,
+      "z": 6.72,
+      "width": 1.9,
+      "height": 3.2,
+      "color": "blue",
+      "seconds": [
+        27,
+        40
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "entrance-signal-pole",
+      "kind": "pole",
+      "x": 5,
+      "z": 10.3,
+      "height": 7.5,
+      "color": "orange",
+      "signal": true,
+      "seconds": [
+        27,
+        40
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "sticker-pole",
+      "kind": "pole",
+      "x": 116.5,
+      "z": 20.2,
+      "height": 7,
+      "color": "grey",
+      "stickers": true,
+      "seconds": [
+        82,
+        88
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "median-block",
+      "kind": "block",
+      "x": 123.5,
+      "z": 19.6,
+      "width": 2.6,
+      "depth": 1.4,
+      "height": 0.9,
+      "seconds": [
+        82
+      ],
+      "status": "observed"
     }
   ],
   "views": [
