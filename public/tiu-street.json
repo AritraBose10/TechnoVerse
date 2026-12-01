@@ -1,0 +1,412 @@
+{
+  "version": 1,
+  "anchor": "osm:way/134101262",
+  "frame": "Existing TIU street frame; metres, +x toward the north junction, +z toward the road",
+  "placementStatus": "estimated",
+  "source": "20261201-1903-18.3906424.mp4; January 2026 Street View",
+  "campusTrees": [
+    {
+      "x": -35,
+      "z": 3,
+      "kind": "palm",
+      "scale": 1.0
+    },
+    {
+      "x": -24,
+      "z": 3,
+      "kind": "palm",
+      "scale": 1.15
+    },
+    {
+      "x": -13,
+      "z": 3,
+      "kind": "palm",
+      "scale": 1.1
+    },
+    {
+      "x": -4,
+      "z": 3,
+      "kind": "palm",
+      "scale": 1.2
+    },
+    {
+      "x": 1,
+      "z": 2,
+      "kind": "palm",
+      "scale": 1.1
+    },
+    {
+      "x": 22.8,
+      "z": 2.8,
+      "kind": "palm",
+      "scale": 1.15
+    },
+    {
+      "x": 29,
+      "z": 3,
+      "kind": "palm",
+      "scale": 1.25
+    },
+    {
+      "x": 43,
+      "z": 2.4,
+      "kind": "rain",
+      "scale": 0.95
+    },
+    {
+      "x": 63,
+      "z": -1,
+      "kind": "palm",
+      "scale": 1.2
+    },
+    {
+      "x": 76,
+      "z": -2,
+      "kind": "rain",
+      "scale": 1.1
+    },
+    {
+      "x": 91,
+      "z": -3,
+      "kind": "neem",
+      "scale": 1.05
+    },
+    {
+      "x": 108,
+      "z": -2,
+      "kind": "rain",
+      "scale": 1.15
+    }
+  ],
+  "items": [
+    {
+      "id": "pnb-atm",
+      "kind": "atm",
+      "x": 51,
+      "z": 3.2,
+      "width": 3.4,
+      "depth": 3,
+      "height": 3.3,
+      "seconds": [
+        2
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "north-boundary",
+      "kind": "fence",
+      "x0": 54,
+      "x1": 119,
+      "z": 2,
+      "gaps": [
+        [
+          55,
+          63
+        ]
+      ],
+      "seconds": [
+        50
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "north-gate",
+      "kind": "gate",
+      "x": 59,
+      "z": 2,
+      "width": 8,
+      "seconds": [
+        50
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "stall-a",
+      "kind": "stall",
+      "x": 78,
+      "z": 6.7,
+      "width": 5.5,
+      "depth": 3.4,
+      "roof": "tin",
+      "goods": "bottles",
+      "seconds": [
+        65,
+        75
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "stall-b",
+      "kind": "stall",
+      "x": 84,
+      "z": 6.7,
+      "width": 5.8,
+      "depth": 3.6,
+      "roof": "green",
+      "goods": "fruit",
+      "seconds": [
+        65,
+        75
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "stall-c",
+      "kind": "stall",
+      "x": 90,
+      "z": 6.7,
+      "width": 5.8,
+      "depth": 3.8,
+      "roof": "tin",
+      "goods": "bottles",
+      "seconds": [
+        65,
+        75
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "stall-d",
+      "kind": "stall",
+      "x": 96,
+      "z": 6.7,
+      "width": 5.8,
+      "depth": 3.7,
+      "roof": "green",
+      "goods": "snacks",
+      "seconds": [
+        65,
+        75
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "stall-e",
+      "kind": "stall",
+      "x": 102,
+      "z": 6.7,
+      "width": 5.8,
+      "depth": 3.6,
+      "roof": "tin",
+      "goods": "fruit",
+      "seconds": [
+        65,
+        75
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "stall-f",
+      "kind": "stall",
+      "x": 108,
+      "z": 6.7,
+      "width": 5.8,
+      "depth": 3.3,
+      "roof": "green",
+      "goods": "snacks",
+      "seconds": [
+        75
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "stall-railing",
+      "kind": "railing",
+      "x0": 74.8,
+      "x1": 112,
+      "z": 8.25,
+      "gaps": [
+        [
+          82.4,
+          83.7
+        ],
+        [
+          100.6,
+          101.9
+        ]
+      ],
+      "seconds": [
+        65,
+        75
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "north-median",
+      "kind": "median",
+      "x0": 51,
+      "x1": 118,
+      "z": 17.6,
+      "seconds": [
+        75,
+        82,
+        88
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "school-board",
+      "kind": "board",
+      "x": 124,
+      "z": 8.3,
+      "y": 4.3,
+      "text": "IEM PUBLIC SCHOOL",
+      "seconds": [
+        75,
+        88
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "junction-barricade",
+      "kind": "barricade",
+      "x": 120,
+      "z": 17.6,
+      "seconds": [
+        82,
+        88
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "entrance-bunting",
+      "kind": "bunting",
+      "from": [
+        -17,
+        9,
+        2
+      ],
+      "to": [
+        44,
+        10,
+        16
+      ],
+      "seconds": [
+        2,
+        12
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "motorcycle-row",
+      "kind": "parking",
+      "x0": -33,
+      "x1": 0,
+      "z": 9.1,
+      "count": 20,
+      "seconds": [
+        12,
+        27,
+        40
+      ],
+      "status": "observed"
+    }
+  ],
+  "views": [
+    {
+      "id": "start",
+      "label": "ATM and curved tower",
+      "seconds": 2,
+      "camera": [
+        55,
+        1.7,
+        17
+      ],
+      "target": [
+        36,
+        12,
+        -6
+      ]
+    },
+    {
+      "id": "approach",
+      "label": "Campus approach",
+      "seconds": 12,
+      "camera": [
+        35,
+        2.5,
+        17
+      ],
+      "target": [
+        5,
+        9,
+        0
+      ]
+    },
+    {
+      "id": "entrance",
+      "label": "Main entrance",
+      "seconds": 27,
+      "camera": [
+        12,
+        3,
+        23
+      ],
+      "target": [
+        12,
+        11,
+        0
+      ]
+    },
+    {
+      "id": "gate",
+      "label": "Side gate and high-rise",
+      "seconds": 50,
+      "camera": [
+        38,
+        1.8,
+        12
+      ],
+      "target": [
+        66,
+        13,
+        -16
+      ]
+    },
+    {
+      "id": "stalls",
+      "label": "Stall row",
+      "seconds": 75,
+      "camera": [
+        93,
+        2.5,
+        14
+      ],
+      "target": [
+        104,
+        3,
+        5
+      ]
+    },
+    {
+      "id": "junction",
+      "label": "Street Number 2 junction",
+      "seconds": 82,
+      "camera": [
+        115,
+        3,
+        16
+      ],
+      "target": [
+        148,
+        3,
+        13
+      ]
+    },
+    {
+      "id": "reverse",
+      "label": "Opposite pavement",
+      "seconds": 88,
+      "camera": [
+        115,
+        3,
+        16
+      ],
+      "target": [
+        120,
+        3,
+        38
+      ]
+    }
+  ]
+}

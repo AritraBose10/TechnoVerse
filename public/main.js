@@ -130,8 +130,9 @@ function disposeLabel(sprite) {
 const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
 world.timestep = STEP;
 const campus = await (await fetch("/campus.json")).json();
+const tiuStreet = await (await fetch("/tiu-street.json")).json();
 const __t0 = performance.now(), __heap0 = performance.memory ? performance.memory.usedJSHeapSize : 0;
-const worldInfo = buildWorld({ RAPIER, scene, world, renderer, campus, makeLabel });
+const worldInfo = buildWorld({ RAPIER, scene, world, renderer, campus, makeLabel, tiuStreet });
 // Startup cost of the world, for deciding what to stream. ?fp=1 adds a fingerprint of every mesh (same number = same world).
 window.__boot = {
   buildWorldMs: Math.round(performance.now() - __t0), colliders: world.colliders.len(), sceneChildren: scene.children.length, buildings: campus.buildings.length,
@@ -2683,6 +2684,9 @@ frame();
 
 // Small handle for automated tests and debugging in the console.
 window.__tiu = {
+  videoViews: tiuStreet.views,
+  videoStreetStats: scene.userData.tiuStreet,
+  staticColliders: worldInfo.staticColliders,
   clearance,
   drive: () => drive.debug(),
   get nav() {

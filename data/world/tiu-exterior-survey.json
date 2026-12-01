@@ -1,0 +1,65 @@
+{
+  "task": "T-009",
+  "reviewedOn": "2026-12-02",
+  "source": {
+    "filename": "20261201-1903-18.3906424.mp4",
+    "kind": "User-supplied Google Maps Street View screen recording",
+    "durationSeconds": 90.666633,
+    "resolution": [1916, 948],
+    "imageryDate": "2026-01",
+    "imageryDateEvidence": "January 2026 is displayed in the Street View overlay at 2 s and 27 s.",
+    "panoramaId": null,
+    "headingDegrees": null,
+    "limitations": "Panorama IDs and exact headings cannot be recovered from this recording alone. Screen pans and panorama transitions are not photogrammetric camera poses.",
+    "usage": "Visual reference only. Source frames and video remain outside Git and are not used as model textures."
+  },
+  "placement": {
+    "authoredSet": "tiu.js",
+    "anchor": "Existing TIU footprint edge midpoint in campus.json, derived by world.js",
+    "frame": "Local metres: +x along frontage toward tower, +z toward street, +y up",
+    "radiusMetres": 80,
+    "scaleStatus": "estimated",
+    "scaleBasis": "Existing authored model dimensions retained; no surveyed dimensions are available in the recording."
+  },
+  "observations": [
+    {
+      "id": "curved-tower-grid",
+      "seconds": [2, 27],
+      "status": "observed",
+      "visible": "Narrow blue-green and pale vertical panels run up the curved corner with thin horizontal transoms. Broad pale bands bound the lower glazed drum.",
+      "change": "Alternate pale panel strips on the existing upper and lower curved glass; remove the upper drum's thick horizontal white floor bands.",
+      "estimated": "Retain the existing 13 divisions, radius, height and transom spacing. Material colours approximate the screen recording under different lighting."
+    },
+    {
+      "id": "entrance-lattice",
+      "seconds": [27],
+      "status": "observed",
+      "visible": "Dense rectangular lattice recesses on the porch side walls and tall narrow strips flanking the entrance.",
+      "change": "Replace circular dimples with a procedural rectangular recess material and add framed lattice strips at the existing portico edges.",
+      "estimated": "Strip width 1.1 m and 0.30 by 0.15 m pattern pitch follow the existing scale. Recess depth is a shading approximation, not measured or cut-through geometry. Continuation on the rear porch wall is inferred."
+    },
+    {
+      "id": "blue-boundary",
+      "seconds": [2, 27],
+      "status": "observed",
+      "visible": "Blue vertical grille bars with multiple horizontal rails, recurring open diamond finials, and reddish masonry piers.",
+      "change": "Add a middle horizontal rail and open diamond tips to existing fence panels.",
+      "estimated": "Finial spacing 1.4 m and height 0.36 m are visual estimates. Existing gate openings, pier positions and boundary collision remain."
+    },
+    {
+      "id": "outer-pedestrian-railing",
+      "seconds": [27],
+      "status": "observed",
+      "visible": "A separate lower white pedestrian railing stands on the pavement outside the blue campus fence, behind parked motorcycles.",
+      "change": "Add two white railing runs, corresponding collision and a paved strip reaching their outer edge.",
+      "estimated": "Local z=8.18 m, railing height 1.08 m; runs x=-42..4 and 20..31. Extents and 16 m entrance gap are estimates fitted to existing player, gate and motorcycle access. Occluded exact endpoints are not claimed as surveyed."
+    }
+  ],
+  "retainedUnverified": [
+    "Overall building dimensions and exact storey heights",
+    "Existing main block massing and upper-floor ribbon-window arrangement",
+    "Roof equipment, rear elevations, interiors and obscured north/south walls",
+    "Existing banners, logo assets and signage content; no new source imagery or logos added",
+    "Existing trees, traffic and parked vehicles; not reconstructed from this recording"
+  ]
+}
