@@ -2578,7 +2578,10 @@ function walkFrame(dt, now) {
 }
 let reflectionsDone = false;
 // If the device cannot keep up with high quality, step down on its own after a few seconds.
-const perf = { shadowEvery: 1, sk: 0, level: 0, since: 0, win: 0, dts: [], good: 0, grace: 0, retried: [0, 0, 0], hitches: [] };
+const fullShadowInterval = HIGH ? 1 / 30 : 0; // 4K static-world shadows look continuous at 30 Hz; 120 Hz screens should not redraw them 120 times
+const perf = { shadowInterval: fullShadowInterval, shadowWait: 0, level: 0, since: 0, win: 0, dts: [], good: 0, grace: 0, retried: [0, 0, 0], hitches: [] };
+sun.shadow.autoUpdate = perf.shadowInterval === 0;
+sun.shadow.needsUpdate = true;
 // Frame-rate governor, v2. Differences from v1: it only starts after you have actually spawned (v1's
 // clock ran on the loading and join screens), it judges the MEDIAN frame time (a few spawn hitches
 // cannot trigger it), and it steps back UP when the laptop has headroom (one retry per step).
@@ -2587,17 +2590,23 @@ const perf = { shadowEvery: 1, sk: 0, level: 0, since: 0, win: 0, dts: [], good:
 const FORCE_HIGH = new URLSearchParams(location.search).get("q") === "high";
 let cullRange = 130; // people and vehicles further than this from the player are not drawn
 const composerHQ = composer;
-const setShadowMap = (n) => { sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null; };
+const setShadowMap = (n) => { sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.needsUpdate = true; };
 const GOV = [
   { down: () => { composer = null; }, up: () => { if (composerHQ) { composer = composerHQ; composer.setPixelRatio(renderer.getPixelRatio()); resize(); } } },
   { down: () => { setShadowMap(2048); renderer.setPixelRatio(Math.min(devicePixelRatio, 0.9)); resize(); cullRange = 100; },
     up: () => { setShadowMap(HIGH ? 4096 : 2048); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25)); resize(); cullRange = 130; } },
-  { down: () => { setShadowMap(1024); perf.shadowEvery = 4; renderer.shadowMap.autoUpdate = false; renderer.setPixelRatio(Math.min(devicePixelRatio, 0.65)); resize(); cullRange = 75; },
-    up: () => { setShadowMap(2048); perf.shadowEvery = 1; renderer.shadowMap.autoUpdate = true; renderer.setPixelRatio(Math.min(devicePixelRatio, 0.9)); resize(); cullRange = 100; } },
+  { down: () => { setShadowMap(1024); perf.shadowInterval = 1 / 15; perf.shadowWait = 0; sun.shadow.autoUpdate = false; renderer.setPixelRatio(Math.min(devicePixelRatio, 0.65)); resize(); cullRange = 75; },
+    up: () => { setShadowMap(2048); perf.shadowInterval = fullShadowInterval; perf.shadowWait = 0; sun.shadow.autoUpdate = perf.shadowInterval === 0; renderer.setPixelRatio(Math.min(devicePixelRatio, 0.9)); resize(); cullRange = 100; } },
 ];
 function watchPerformance(dt) {
-  // step 3 redraws the sun shadows every 4th frame (switching castShadow off would recompile every shader)
-  if (perf.shadowEvery > 1 && ++perf.sk % perf.shadowEvery === 0) sun.shadow.needsUpdate = true;
+  // Scheduled light-level refreshes avoid rerendering the static city while keeping the global shadow system live.
+  if (perf.shadowInterval > 0) {
+    perf.shadowWait -= dt;
+    if (perf.shadowWait <= 0) {
+      perf.shadowWait = Math.max(0, perf.shadowWait + perf.shadowInterval);
+      sun.shadow.needsUpdate = true;
+    }
+  }
   if (!document.body.classList.contains("playing")) return;
   perf.since += dt;
   // keep the 12 worst frames of the first 25 s after spawn: __tiu.spawnHitches()
@@ -2916,7 +2925,7 @@ window.__tiu = {
   // Where do the triangles and milliseconds go? Run while playing: __tiu.cost()  (takes a few seconds)
   cost() {
     const gl = renderer.getContext();
-    const run = () => { const t = []; let tris = 0, calls = 0; for (let i = 0; i < 4; i++) { const t0 = performance.now(); renderer.render(scene, camera); gl.finish(); t.push(performance.now() - t0); tris = renderer.info.render.triangles; calls = renderer.info.render.calls; } t.sort((x, y) => x - y); return { ms: +((t[1] + t[2]) / 2).toFixed(1), tris, calls }; };
+    const run = () => { const t = []; let tris = 0, calls = 0; for (let i = 0; i < 4; i++) { if (renderer.shadowMap.autoUpdate) sun.shadow.needsUpdate = true; const t0 = performance.now(); renderer.render(scene, camera); gl.finish(); t.push(performance.now() - t0); tris = renderer.info.render.triangles; calls = renderer.info.render.calls; } t.sort((x, y) => x - y); return { ms: +((t[1] + t[2]) / 2).toFixed(1), tris, calls }; };
     const once = () => { renderer.render(scene, camera); return renderer.info.render.triangles; };
     const saved = composer; composer = null; // measure the plain scene render
     run();
@@ -2925,8 +2934,8 @@ window.__tiu = {
     const hide = (list, get) => { const saved = list.map((o) => [o, get(o).visible]); list.forEach((o) => (get(o).visible = false)); return () => saved.forEach(([o, v]) => (get(o).visible = v)); };
     let restore = () => {};
     const test = (name, off, on) => { restore = off() || (() => {}); run(); out.tests[name] = run(); restore(); if (on) on(); };
-    out.sunCastShadow = sun.castShadow; out.governorLevel = perf.level;
-    test("shadow pass skipped", () => { renderer.shadowMap.autoUpdate = false; }, () => { renderer.shadowMap.autoUpdate = perf.shadowEvery === 1; });
+    out.sunCastShadow = sun.castShadow; out.shadowHz = perf.shadowInterval ? Math.round(1 / perf.shadowInterval) : "every frame"; out.governorLevel = perf.level;
+    test("shadow pass skipped", () => { renderer.shadowMap.autoUpdate = false; }, () => { renderer.shadowMap.autoUpdate = true; });
     if (traffic) {
       test("no traffic", () => hide(traffic.vehicles, (v) => v.mesh));
     }
