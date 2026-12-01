@@ -132,6 +132,7 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
     } else if (item.kind === "parking") {
       for (let i = 0; i < item.count; i++) {
         const x = item.x0 + (item.x1 - item.x0) * i / (item.count - 1), z = item.z;
+        if (item.gap && x > item.gap[0] && x < item.gap[1]) continue; // keep the entrance passable
         wheel(x, z - 0.65); wheel(x, z + 0.65);
         B.box(dark, x - 0.19, x + 0.19, 0.7, 0.84, z - 0.6, z + 0.15);
         B.cyl(i % 3 === 0 ? red : i % 3 === 1 ? blue : dark, x, z + 0.25, 0.19, 0.65, 0.87, 8);

@@ -9,43 +9,43 @@
       "x": -35,
       "z": 3,
       "kind": "palm",
-      "scale": 1.0
+      "scale": 1.5
     },
     {
       "x": -24,
       "z": 3,
       "kind": "palm",
-      "scale": 1.15
+      "scale": 1.72
     },
     {
       "x": -13,
       "z": 3,
       "kind": "palm",
-      "scale": 1.1
+      "scale": 1.65
     },
     {
       "x": -4,
       "z": 3,
       "kind": "palm",
-      "scale": 1.2
+      "scale": 1.8
     },
     {
       "x": 1,
       "z": 2,
       "kind": "palm",
-      "scale": 1.1
+      "scale": 1.65
     },
     {
       "x": 22.8,
       "z": 2.8,
       "kind": "palm",
-      "scale": 1.15
+      "scale": 1.72
     },
     {
       "x": 29,
       "z": 3,
       "kind": "palm",
-      "scale": 1.25
+      "scale": 1.88
     },
     {
       "x": 43,
@@ -57,7 +57,7 @@
       "x": 63,
       "z": -1,
       "kind": "palm",
-      "scale": 1.2
+      "scale": 1.8
     },
     {
       "x": 76,
@@ -76,6 +76,24 @@
       "z": -2,
       "kind": "rain",
       "scale": 1.15
+    },
+    {
+      "x": 6,
+      "z": 3.2,
+      "kind": "palm",
+      "scale": 1.7
+    },
+    {
+      "x": 17,
+      "z": 3.2,
+      "kind": "palm",
+      "scale": 1.7
+    },
+    {
+      "x": 26,
+      "z": 3.2,
+      "kind": "palm",
+      "scale": 1.7
     }
   ],
   "items": [
@@ -290,16 +308,20 @@
     {
       "id": "motorcycle-row",
       "kind": "parking",
-      "x0": -33,
-      "x1": 0,
+      "x0": -8,
+      "x1": 34,
       "z": 9.1,
-      "count": 20,
+      "count": 30,
       "seconds": [
         12,
         27,
         40
       ],
-      "status": "observed"
+      "status": "observed",
+      "gap": [
+        8,
+        16
+      ]
     }
   ],
   "views": [
@@ -338,13 +360,13 @@
       "label": "Main entrance",
       "seconds": 27,
       "camera": [
-        12,
-        3,
-        23
+        13,
+        2.1,
+        17
       ],
       "target": [
-        12,
-        11,
+        14,
+        7.5,
         0
       ]
     },
