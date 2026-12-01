@@ -835,11 +835,11 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       B.box(M.black, PX + x - 1.75, PX + x + 1.75, height - topH + 0.1, height - 0.1, -depth + 0.4, -depth + 0.47);
       board(screenTex, 3.3, topH - 0.4, PX + x, height - topH / 2, -depth + 0.48, 0, { emissive: 0.9 });
     }
-    // ceiling of dark red slats, white beams
+    // ceiling of dark grey slats, white beams
     const slats = picture(64, 64, (g, w, h) => {
-      g.fillStyle = "#2a100c";
+      g.fillStyle = "#1c1f21";
       g.fillRect(0, 0, w, h);
-      g.fillStyle = "#74281c";
+      g.fillStyle = "#3b4144";
       for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 10, h);
     });
     slats.wrapS = slats.wrapT = THREE.RepeatWrapping;
