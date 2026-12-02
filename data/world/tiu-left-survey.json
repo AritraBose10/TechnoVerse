@@ -416,7 +416,8 @@
     "References 11 and 20 show the same TIU-side view but link to different panorama locations. References 17/19 and 18/20 reuse links despite different images. Do not treat every image/link pairing as a survey.",
     "Some short links failed to resolve; errors retained beside their reference numbers.",
     "Times House placement follows the consistent 13-16 sequence; its rear and hidden elevations are simplified. Utility structure placement uses reference 8 and adjacent scene ordering; reference 1 appears inconsistent.",
-    "Haldia tower: Captain gives its height as 55-70 m, modelled at 60 m (15 storeys). Distance from the pano (about 85 m along heading 280 degrees) comes from the roofline angle for a 60 m height; footprint 28 x 18 m is read from the near-face width. Side faces follow a plain strip rhythm and the rear is blank. Four small Overture footprints (ov298-ov301) under it are replaced."
+    "Haldia tower: Captain gives its height as 55-70 m, modelled at 60 m (15 storeys). Distance from the pano (about 85 m along heading 280 degrees) comes from the roofline angle for a 60 m height; footprint 28 x 18 m is read from the near-face width. Side faces follow a plain strip rhythm and the rear is blank. Four small Overture footprints (ov298-ov301) under it are replaced.",
+    "Ref 11 and ref 20 show the same TIU-gate view, but ref 11's link resolves to a camera at x -177, so its capture (pdf-11.png) is not comparable; use pdf-20. Refs 9 and 10 have no resolved camera (no capture). ov799 and ov804, stray Overture footprints on the footpath and at the utility block, are replaced."
   ],
   "provenance": "New procedural geometry and existing repo materials/trees; source photography is not embedded."
 }

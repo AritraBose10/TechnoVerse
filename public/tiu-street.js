@@ -87,12 +87,12 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
         sign(item,a+5,b-5,3.9,5.2,d+1.85);
         B.box(M.aluminium,a,b,h-1.2,h+0.4,d+0.1,d+0.4);
       } else {
+        const gw=Math.min(8,(b-a)*0.5), g0=a+(b-a)*0.24, g1=g0+gw;
         for(let x=a+0.5;x<b-1;x+=4.5) {
           B.box(dark,x,Math.min(x+3.7,b-0.3),h-1.5,h-0.5,d+0.01,d+0.05);
-          B.box(M.concrete,x-0.3,x,0,h+0.3,d,d+0.4);
+          if (x-0.3<g0||x>g1) B.box(M.concrete,x-0.3,x,0,h+0.3,d,d+0.4); // no pilaster across the gate
         }
         // PDF refs 9 and 10: a single blue gate about a quarter of the way along, plain concrete either side.
-        const gw=Math.min(8,(b-a)*0.5), g0=a+(b-a)*0.24, g1=g0+gw;
         B.box(blue,g0,g1,0,Math.min(h-1.6,3),d+0.1,d+0.16);
         for(let x=g0;x<g1;x+=0.45) B.box(M.steelBlue,x,x+0.035,0,Math.min(h-1.6,3),d+0.16,d+0.19);
       }
