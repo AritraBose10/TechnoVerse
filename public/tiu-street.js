@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { Batch } from "/geom.js";
 import { picture } from "/pbr.js";
+import { addParkedBike } from "/parkedbike.js";
 
 export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, deferCylinder }) {
   const group = new THREE.Group();
@@ -48,16 +49,6 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
     for (const [a, b] of item.gaps || []) { result.push([start, a]); start = b; }
     result.push([start, item.x1]);
     return result.filter(([a, b]) => b > a);
-  }
-  function wheel(x, z) {
-    const radius = 0.29, y = radius;
-    for (let i = 0; i < 12; i++) {
-      const a = i * Math.PI / 6, b = (i + 1) * Math.PI / 6;
-      const p = (dx, angle) => [x + dx, y + Math.sin(angle) * radius, z + Math.cos(angle) * radius];
-      B.quad(dark, [p(-0.065, a), p(0.065, a), p(0.065, b), p(-0.065, b)], [[0, 0], [1, 0], [1, 1], [0, 1]]);
-      for (const dx of [-0.065, 0.065]) B.tri(dark, [[x + dx, y, z], p(dx, a), p(dx, b)], [[0.5, 0.5], [0, 0], [1, 1]], [Math.sign(dx), 0, 0]);
-    }
-    B.box(M.aluminium, x - 0.075, x + 0.075, y - 0.075, y + 0.075, z - 0.075, z + 0.075);
   }
   for (const item of data.items) {
     if (item.status === "unverified") continue;
@@ -205,13 +196,12 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
       for (let i = 0; i < item.count; i++) {
         const x = item.x0 + (item.x1 - item.x0) * i / (item.count - 1), z = item.z;
         if (item.gap && x > item.gap[0] && x < item.gap[1]) continue; // keep the entrance passable
-        wheel(x, z - 0.65); wheel(x, z + 0.65);
-        B.box(dark, x - 0.19, x + 0.19, 0.7, 0.84, z - 0.6, z + 0.15);
-        B.cyl(i % 3 === 0 ? red : i % 3 === 1 ? blue : dark, x, z + 0.25, 0.19, 0.65, 0.87, 8);
-        B.box(M.aluminium, x - 0.15, x + 0.15, 0.3, 0.62, z - 0.25, z + 0.3);
-        B.box(M.aluminium, x - 0.31, x + 0.31, 1.03, 1.07, z + 0.57, z + 0.61);
-        for (const dx of [-0.1, 0.1]) B.box(M.aluminium, x + dx - 0.015, x + dx + 0.015, 0.3, 1.03, z + 0.63, z + 0.67);
-        B.box(white, x - 0.09, x + 0.09, 0.82, 0.98, z + 0.72, z + 0.75);
+        // commuter motorcycles on their side stands. Full detail near the entrance passage where the camera
+        // looks, a lighter model along the rest of the frontage (see parkedbike.js for the triangle counts).
+        const near = Math.abs(x - (item.gap ? (item.gap[0] + item.gap[1]) / 2 : (item.x0 + item.x1) / 2)) <= 10;
+        addParkedBike(B, { dark, chrome: M.aluminium, paint: [red, blue, white, dark][i % 4], glass: bottle, amber: yellow, lamp: red, plate: white }, {
+          x, z, yaw: (((i * 37) % 11) - 5) * 0.012, lean: 0.1 + ((i * 17) % 5) * 0.01, detail: near ? 1 : 0, wheelSegs: near ? 10 : 8,
+        });
         boxCollider(x - 0.32, x + 0.32, 0, 1.07, z - 0.95, z + 0.95);
       }
     }
