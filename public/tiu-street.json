@@ -817,6 +817,7 @@
       "status": "estimated",
       "id": "times-house",
       "kind": "office",
+      "texture": "/textures/tiu/times-cladding.jpg",
       "x0": -138,
       "x1": -98,
       "z0": -40,

@@ -78,9 +78,21 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
       B.box(tin,a-0.3,b+0.3,h,h+0.45,c-0.3,d+0.5);
       if (office) {
         // The blue glass and broad projecting bands are visible; rear elevations remain plain.
-        B.box(M.glass,a+0.3,b-0.3,4.2,h-1.2,d+0.01,d+0.08);
-        for(let x=a+0.5;x<b-0.3;x+=1.2) B.box(blue,x,x+0.055,4.2,h-1.2,d+0.08,d+0.12);
-        for(let y=4.2;y<h-1;y+=3.2) B.box(M.aluminium,a,b,y,y+0.09,d+0.1,d+0.14);
+        // Photo mode (Street View, Jan 2026): glazed ribbon above the entrance, blue corrugated cladding above it.
+        const gTop = item.texture ? 8 : h - 1.2;
+        B.box(M.glass,a+0.3,b-0.3,4.2,gTop,d+0.01,d+0.08);
+        for(let x=a+0.5;x<b-0.3;x+=1.2) B.box(blue,x,x+0.055,4.2,gTop,d+0.08,d+0.12);
+        for(let y=4.2;y<gTop-0.2;y+=3.2) B.box(M.aluminium,a,b,y,y+0.09,d+0.1,d+0.14);
+        if (item.texture) {
+          if (!photoMats[item.texture]) {
+            const tex = new THREE.TextureLoader().load(item.texture);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            photoMats[item.texture] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 });
+          }
+          const ur = (b - a - 0.6) / 4, vr = (h - 1.2 - 8) / 3;
+          B.quad(photoMats[item.texture], [[a + 0.3, 8, d + 0.03], [b - 0.3, 8, d + 0.03], [b - 0.3, h - 1.2, d + 0.03], [a + 0.3, h - 1.2, d + 0.03]], [[0, 0], [ur, 0], [ur, vr], [0, vr]], [0, 0, 1]);
+        }
         for(const y of [3.4,8,h-1.2]) B.box(tin,a-0.5,b+0.5,y,y+0.45,d,d+1.8);
         B.box(dark,a+0.7,b-0.7,0.5,3.4,d+0.02,d+0.08);
         for(let x=a+1;x<b;x+=4) B.box(M.concrete,x,x+0.35,0,3.4,d+0.1,d+0.7);
