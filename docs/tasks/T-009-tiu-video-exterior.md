@@ -1,7 +1,7 @@
 ---
 id: T-009
 owner: codex
-status: review
+status: done
 depends: []
 ---
 # TIU and street reconstruction from Captain's video
@@ -80,5 +80,10 @@ Continued and closed out on 2026-12-02 (Claude, cowork chat) after Codex's last 
 - NOT done: `graphify update .`; re-running `verify.mjs` after the camera change (needs Windows Chrome).
 - Known gaps: scale and placement are estimates (see `data/world/tiu-exterior-survey.json`); street Number 2 junction and reverse views not inspected by eye.
 
+### Update 2026-12-02 (later, Claude)
+- Street set now 27 items, 18 materials (cap), 19.6k triangles (cap 35k). `npm run check`: 48/48 after the merge with `main`.
+- From the full recording and Captain's Street View frames: north boundary is a portrait-board grille (x 54-100) then a solid blue corrugated hoarding wall (x 100-119); checkered shopfront on `ov348` at the junction; neem tree over the stalls; porch ceiling dark grey; PNB ATM is a red/yellow kiosk with a leaning poster at x -40, z 9.4 (Street View pano position, a few metres of error; supersedes the x 28.5 estimate above).
+- Merged into `main` as c07edf5 (conflicts only in `main.js`/`world.js` arguments; both sides kept).
+- Still open: blue side gate position (x 59 unconfirmed; the ATM frame suggests nearer x -35..-20), re-run `verify.mjs` on Windows, `graphify update .`, photo textures for lattice/ACP/stall fronts (material cap).
 
 ## Review
