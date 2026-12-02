@@ -98,6 +98,20 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
         for(let x=a+1;x<b;x+=4) B.box(M.concrete,x,x+0.35,0,3.4,d+0.1,d+0.7);
         sign(item,a+5,b-5,3.9,5.2,d+1.85);
         B.box(M.aluminium,a,b,h-1.2,h+0.4,d+0.1,d+0.4);
+      } else if (item.texture) {
+        // Guard cabin (Street View, Jan 2026): grey pebble-dash render, one long window on the right, sliding gate beside it.
+        if (!photoMats[item.texture]) {
+          const tex = new THREE.TextureLoader().load(item.texture);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+          photoMats[item.texture] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 });
+        }
+        const w = b - a, ur = w / 1.5, vr = h / 1.2;
+        B.quad(photoMats[item.texture], [[a, 0, d + 0.02], [b, 0, d + 0.02], [b, h, d + 0.02], [a, h, d + 0.02]], [[0, 0], [ur, 0], [ur, vr], [0, vr]], [0, 0, 1]);
+        const wx0 = a + w * 0.35, wx1 = a + w * 0.95;
+        B.box(dark, wx0, wx1, 1.2, 2.2, d + 0.03, d + 0.07);
+        for (let x = wx0; x <= wx1 + 0.01; x += (wx1 - wx0) / 6) B.box(M.aluminium, x - 0.03, x + 0.03, 1.2, 2.2, d + 0.07, d + 0.1);
+        B.box(M.aluminium, wx0 - 0.04, wx1 + 0.04, 1.14, 1.2, d + 0.03, d + 0.14);
       } else {
         const gw=Math.min(8,(b-a)*0.5), g0=a+(b-a)*0.24, g1=g0+gw;
         for(let x=a+0.5;x<b-1;x+=4.5) {

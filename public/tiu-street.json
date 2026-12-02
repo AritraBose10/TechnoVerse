@@ -839,6 +839,7 @@
       "status": "estimated",
       "id": "times-gatehouse",
       "kind": "utility",
+      "texture": "/textures/tiu/plaster-grey.jpg",
       "x0": -145,
       "x1": -133,
       "z0": -7,
