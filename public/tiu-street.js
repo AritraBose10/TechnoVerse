@@ -213,11 +213,13 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
     } else if (item.kind === "atm") {
       const { x, z, width: w, depth: d, height: h } = item;
       B.box(yellow, x - w / 2, x + w / 2, 0, h, z - d, z - 0.3); // red/yellow PNB kiosk (new reference frame)
-      B.box(white, x - w / 2 - 0.25, x - w / 2 + 0.85, 0.3, 2.4, z - 0.1, z - 0.05); // portrait flex leaning on the kiosk
-      B.box(dark, x - w / 2 + 0.05, x - w / 2 + 0.55, 1.2, 1.9, z - 0.05, z - 0.04);
-      B.box(green, x - w / 2 - 0.25, x - w / 2 + 0.85, 0.3, 0.8, z - 0.05, z - 0.04);
+      if (!item.texture) { // portrait flex leaning on the kiosk (not drawn once the photo front is used: the photo shows the real kiosk)
+        B.box(white, x - w / 2 - 0.25, x - w / 2 + 0.85, 0.3, 2.4, z - 0.1, z - 0.05); // portrait flex leaning on the kiosk
+        B.box(dark, x - w / 2 + 0.05, x - w / 2 + 0.55, 1.2, 1.9, z - 0.05, z - 0.04);
+        B.box(green, x - w / 2 - 0.25, x - w / 2 + 0.85, 0.3, 0.8, z - 0.05, z - 0.04);
+      }
       B.box(dark, x - w * 0.34, x + w * 0.34, 0.15, 2.45, z - 0.29, z - 0.24);
-      B.box(green, x - w * 0.31, x + w * 0.31, 0.2, 2.35, z - 0.23, z - 0.2);
+      B.box(item.texture ? dark : green, x - w * 0.31, x + w * 0.31, 0.2, 2.35, z - 0.23, z - 0.2);
       B.box(M.aluminium, x - 0.035, x + 0.035, 0.2, 2.4, z - 0.2, z - 0.16);
       B.box(tin, x - w / 2 - 0.1, x + w / 2 + 0.1, h, h + 0.16, z - d - 0.1, z + 0.35);
       if (item.texture) {
