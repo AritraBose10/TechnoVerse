@@ -3,7 +3,7 @@
   "anchor": "osm:way/134101262",
   "frame": "Existing TIU street frame; metres, +x toward the north junction, +z toward the road",
   "placementStatus": "estimated",
-  "source": "20261201-1903-18.3906424.mp4; January 2026 Street View",
+  "source": "20261201-1903-18.3906424.mp4; January 2026 Street View; tmkcpdf.pdf (left streetscape; data/world/tiu-left-survey.json)",
   "campusTrees": [
     {
       "x": 93,
@@ -100,6 +100,251 @@
       "z": 3.2,
       "kind": "palm",
       "scale": 1.7
+    },
+    {
+      "x": -312,
+      "z": -4,
+      "kind": "rain",
+      "scale": 0.85,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -294,
+      "z": -7,
+      "kind": "neem",
+      "scale": 0.97,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -279,
+      "z": -10,
+      "kind": "neem",
+      "scale": 1.0899999999999999,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -260,
+      "z": -4,
+      "kind": "rain",
+      "scale": 0.85,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -244,
+      "z": -7,
+      "kind": "neem",
+      "scale": 0.97,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -226,
+      "z": -10,
+      "kind": "neem",
+      "scale": 1.0899999999999999,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -178,
+      "z": -4,
+      "kind": "rain",
+      "scale": 0.85,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -150,
+      "z": -7,
+      "kind": "neem",
+      "scale": 0.97,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -141,
+      "z": -10,
+      "kind": "neem",
+      "scale": 1.0899999999999999,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -99,
+      "z": -4,
+      "kind": "rain",
+      "scale": 0.85,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -80,
+      "z": -1,
+      "kind": "palm",
+      "scale": 1.1,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -77.9,
+      "z": -3.8,
+      "kind": "palm",
+      "scale": 1.23,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -75.8,
+      "z": -6.6,
+      "kind": "palm",
+      "scale": 1.36,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -73.7,
+      "z": -1,
+      "kind": "palm",
+      "scale": 1.4900000000000002,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -71.6,
+      "z": -3.8,
+      "kind": "palm",
+      "scale": 1.1,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -69.5,
+      "z": -6.6,
+      "kind": "palm",
+      "scale": 1.23,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -67.4,
+      "z": -1,
+      "kind": "palm",
+      "scale": 1.36,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -65.3,
+      "z": -3.8,
+      "kind": "palm",
+      "scale": 1.4900000000000002,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -63.2,
+      "z": -6.6,
+      "kind": "palm",
+      "scale": 1.1,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -61.099999999999994,
+      "z": -1,
+      "kind": "palm",
+      "scale": 1.23,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -59,
+      "z": -3.8,
+      "kind": "palm",
+      "scale": 1.36,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -56.9,
+      "z": -6.6,
+      "kind": "palm",
+      "scale": 1.4900000000000002,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -54.8,
+      "z": -1,
+      "kind": "palm",
+      "scale": 1.1,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -52.7,
+      "z": -3.8,
+      "kind": "palm",
+      "scale": 1.23,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -300,
+      "z": 17,
+      "kind": "palm",
+      "scale": 0.65,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -278,
+      "z": 17,
+      "kind": "palm",
+      "scale": 0.65,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -258,
+      "z": 17,
+      "kind": "palm",
+      "scale": 0.65,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -240,
+      "z": 17,
+      "kind": "palm",
+      "scale": 0.65,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -206,
+      "z": 17,
+      "kind": "palm",
+      "scale": 0.65,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -175,
+      "z": 17,
+      "kind": "palm",
+      "scale": 0.65,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -149,
+      "z": 17,
+      "kind": "palm",
+      "scale": 0.65,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -128,
+      "z": 17,
+      "kind": "palm",
+      "scale": 0.65,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -103,
+      "z": 17,
+      "kind": "palm",
+      "scale": 0.65,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -80,
+      "z": 17,
+      "kind": "palm",
+      "scale": 0.65,
+      "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -58,
+      "z": 17,
+      "kind": "palm",
+      "scale": 0.65,
+      "source": "tmkcpdf.pdf"
     }
   ],
   "items": [
@@ -498,6 +743,389 @@
         40
       ],
       "status": "observed"
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "left-grey-boundary",
+      "kind": "boundary",
+      "x0": -322,
+      "x1": -178,
+      "z": 2,
+      "height": 2.5,
+      "bluePanels": true,
+      "gaps": [
+        [
+          -220,
+          -212
+        ]
+      ],
+      "references": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "replaceBuildingIds": [
+        "ov797",
+        "ov798",
+        "ov800",
+        "ov801",
+        "ov802",
+        "ov803"
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "left-utility",
+      "kind": "utility",
+      "x0": -211,
+      "x1": -181,
+      "z0": -14,
+      "z1": -3,
+      "height": 5.2,
+      "references": [
+        8,
+        9,
+        10,
+        12
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "left-electric-frame",
+      "kind": "utility-frame",
+      "x": -216,
+      "z": -4,
+      "height": 12,
+      "width": 2.3,
+      "references": [
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "times-house",
+      "kind": "office",
+      "x0": -138,
+      "x1": -98,
+      "z0": -40,
+      "z1": -8,
+      "height": 23,
+      "text": "TIMES HOUSE",
+      "replaceBuildingIds": [
+        "ov305"
+      ],
+      "references": [
+        13,
+        14,
+        15,
+        16
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "times-gatehouse",
+      "kind": "utility",
+      "x0": -145,
+      "x1": -133,
+      "z0": -7,
+      "z1": -2,
+      "height": 3.2,
+      "references": [
+        13,
+        14
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "left-palm-boundary",
+      "kind": "fence",
+      "x0": -94,
+      "x1": -50,
+      "z": 2,
+      "gaps": [
+        [
+          -94,
+          -82
+        ]
+      ],
+      "references": [
+        17,
+        18,
+        19
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "left-pedestrian-rail",
+      "kind": "railing",
+      "x0": -322,
+      "x1": -50,
+      "z": 7.5,
+      "frames": true,
+      "gaps": [
+        [
+          -220,
+          -212
+        ],
+        [
+          -128,
+          -108
+        ],
+        [
+          -96,
+          -82
+        ]
+      ],
+      "references": [
+        3,
+        7,
+        8,
+        13,
+        15,
+        19
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "left-median-blue-white",
+      "kind": "kerb-paint",
+      "x0": -322,
+      "x1": -50,
+      "gaps": [
+        [
+          -237,
+          -223
+        ]
+      ],
+      "edges": [
+        16.085,
+        17.915
+      ],
+      "references": [
+        1,
+        3,
+        5,
+        9,
+        15,
+        19
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "left-lamp-0",
+      "kind": "pole",
+      "x": -305,
+      "z": 7.8,
+      "height": 5.8,
+      "color": "grey",
+      "doubleLamp": true,
+      "references": [
+        2,
+        8,
+        13,
+        15,
+        19
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "left-lamp-1",
+      "kind": "pole",
+      "x": -278,
+      "z": 7.8,
+      "height": 5.8,
+      "color": "grey",
+      "doubleLamp": true,
+      "references": [
+        2,
+        8,
+        13,
+        15,
+        19
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "left-lamp-2",
+      "kind": "pole",
+      "x": -249,
+      "z": 7.8,
+      "height": 5.8,
+      "color": "grey",
+      "doubleLamp": true,
+      "references": [
+        2,
+        8,
+        13,
+        15,
+        19
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "left-lamp-3",
+      "kind": "pole",
+      "x": -226,
+      "z": 7.8,
+      "height": 5.8,
+      "color": "grey",
+      "doubleLamp": true,
+      "references": [
+        2,
+        8,
+        13,
+        15,
+        19
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "left-lamp-4",
+      "kind": "pole",
+      "x": -192,
+      "z": 7.8,
+      "height": 5.8,
+      "color": "grey",
+      "doubleLamp": true,
+      "references": [
+        2,
+        8,
+        13,
+        15,
+        19
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "left-lamp-5",
+      "kind": "pole",
+      "x": -163,
+      "z": 7.8,
+      "height": 5.8,
+      "color": "grey",
+      "doubleLamp": true,
+      "references": [
+        2,
+        8,
+        13,
+        15,
+        19
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "left-lamp-6",
+      "kind": "pole",
+      "x": -143,
+      "z": 7.8,
+      "height": 5.8,
+      "color": "grey",
+      "doubleLamp": true,
+      "references": [
+        2,
+        8,
+        13,
+        15,
+        19
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "left-lamp-7",
+      "kind": "pole",
+      "x": -103,
+      "z": 7.8,
+      "height": 5.8,
+      "color": "grey",
+      "doubleLamp": true,
+      "references": [
+        2,
+        8,
+        13,
+        15,
+        19
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "left-lamp-8",
+      "kind": "pole",
+      "x": -76,
+      "z": 7.8,
+      "height": 5.8,
+      "color": "grey",
+      "doubleLamp": true,
+      "references": [
+        2,
+        8,
+        13,
+        15,
+        19
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf",
+      "status": "estimated",
+      "id": "left-lamp-9",
+      "kind": "pole",
+      "x": -56,
+      "z": 7.8,
+      "height": 5.8,
+      "color": "grey",
+      "doubleLamp": true,
+      "references": [
+        2,
+        8,
+        13,
+        15,
+        19
+      ]
+    },
+    {
+      "source": "tmkcpdf.pdf + Captain Street View 2026-12-03",
+      "status": "estimated",
+      "id": "haldia-tower",
+      "kind": "tower",
+      "text": "HALDIA",
+      "x0": -90,
+      "x1": -62,
+      "z0": -76.5,
+      "z1": -58.5,
+      "height": 60,
+      "replaceBuildingIds": [
+        "ov298",
+        "ov299",
+        "ov300",
+        "ov301"
+      ],
+      "panorama": "gg4w14b7aOCJhtgoE9AuJQ",
+      "references": [
+        "P1",
+        "P2"
+      ]
     }
   ],
   "views": [
@@ -604,6 +1232,118 @@
         120,
         3,
         38
+      ]
+    },
+    {
+      "id": "pdf-3",
+      "label": "Left boundary",
+      "reference": 3,
+      "page": 2,
+      "camera": [
+        -268.35814670194253,
+        2.5,
+        20.893076239081665
+      ],
+      "target": [
+        -269.0927264684458,
+        0.7086030129904608,
+        -14.099214234201789
+      ]
+    },
+    {
+      "id": "pdf-7",
+      "label": "Blue panels",
+      "reference": 7,
+      "page": 4,
+      "camera": [
+        -228.11568435142343,
+        2.5,
+        20.43713634232725
+      ],
+      "target": [
+        -228.031758719752,
+        0.971866998202078,
+        -14.562763035933088
+      ]
+    },
+    {
+      "id": "pdf-8",
+      "label": "Utility frontage",
+      "reference": 8,
+      "page": 4,
+      "camera": [
+        -217.88969123101884,
+        2.5,
+        20.737142808789258
+      ],
+      "target": [
+        -216.3646065775802,
+        0.9045380028786101,
+        -14.229614501545456
+      ]
+    },
+    {
+      "id": "pdf-13",
+      "label": "Times House approach",
+      "reference": 13,
+      "page": 7,
+      "camera": [
+        -157.58133960546286,
+        2.5,
+        19.28515780081714
+      ],
+      "target": [
+        -156.99042382230152,
+        6.9463550034263815,
+        -15.709853537046584
+      ]
+    },
+    {
+      "id": "pdf-15",
+      "label": "Times House",
+      "reference": 15,
+      "page": 8,
+      "camera": [
+        -116.47741176333479,
+        2.5,
+        18.980287197870844
+      ],
+      "target": [
+        -114.6045458412424,
+        6.630135047009841,
+        -15.96956792683411
+      ]
+    },
+    {
+      "id": "pdf-17",
+      "label": "Palm frontage",
+      "reference": 17,
+      "page": 9,
+      "camera": [
+        -66.73867154237018,
+        2.5,
+        19.043645127903964
+      ],
+      "target": [
+        -57.35743656113604,
+        5.734529786807318,
+        -14.675673225628465
+      ]
+    },
+    {
+      "id": "pdf-20",
+      "label": "Return to TIU",
+      "reference": 20,
+      "page": 10,
+      "camera": [
+        -46.80660648373246,
+        2.5,
+        18.73078335957299
+      ],
+      "target": [
+        -48.21891705547495,
+        7.475005419447668,
+        -16.240710443937097
       ]
     }
   ]

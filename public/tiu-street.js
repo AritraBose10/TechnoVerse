@@ -23,8 +23,8 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
     deferBox(b - a, y1 - y0, d - c, x, (y0 + y1) / 2, z, phi);
   };
   const photoMats = {};
-  const signEntries = data.items.filter((item) => item.kind === "atm" || item.kind === "board");
-  const atlas = picture(1024, 256, (ctx) => {
+  const signEntries = data.items.filter((item) => ["atm", "board", "office", "tower"].includes(item.kind));
+  const atlas = picture(1024, 128 * signEntries.length, (ctx) => {
     signEntries.forEach((item, index) => {
       const y = index * 128;
       ctx.fillStyle = item.kind === "atm" ? "#b02a2c" : "#33345e";
@@ -34,12 +34,12 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
       ctx.font = "bold 48px Arial";
       ctx.fillText(item.kind === "atm" ? "PUNJAB NATIONAL BANK · ATM" : item.text, 512, y + 58);
       ctx.font = "24px Arial";
-      ctx.fillText(item.kind === "atm" ? "24 HOURS" : "MEGACITY", 512, y + 100);
+      ctx.fillText(item.kind === "atm" ? "24 HOURS" : item.kind === "office" || item.kind === "tower" ? "" : "MEGACITY", 512, y + 100);
     });
   });
   const signs = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.8 });
   function sign(item, x0, x1, y0, y1, z) {
-    const slot = signEntries.indexOf(item), v1 = 1 - slot / 2, v0 = v1 - 0.5;
+    const slot = signEntries.indexOf(item), v1 = 1 - slot / signEntries.length, v0 = v1 - 1 / signEntries.length;
     B.quad(signs, [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], [[0, v0], [1, v0], [1, v1], [0, v1]], [0, 0, 1]);
   }
   function runs(item) {
@@ -61,7 +61,80 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
   }
   for (const item of data.items) {
     if (item.status === "unverified") continue;
-    if (item.kind === "atm") {
+    if (item.kind === "boundary") {
+      const { z, height: h } = item;
+      for (const [a,b] of runs(item)) {
+        B.box(M.concrete,a,b,0,h,z-0.16,z+0.16);
+        B.box(tin,a,b,h,h+0.16,z-0.24,z+0.24);
+        for (let x=a;x<b;x+=4.8) {
+          B.box(M.concrete,x,Math.min(x+0.3,b),0,h+0.3,z-0.24,z+0.24);
+          if (item.bluePanels) B.box(blue,x+0.4,Math.min(x+3.8,b),0.4,h-0.25,z+0.17,z+0.19);
+        }
+        boxCollider(a,b,0,h,z-0.2,z+0.2);
+      }
+    } else if (item.kind === "utility" || item.kind === "office") {
+      const { x0:a,x1:b,z0:c,z1:d,height:h } = item, office=item.kind==="office";
+      B.box(M.concrete,a,b,0,h,c,d);
+      B.box(tin,a-0.3,b+0.3,h,h+0.45,c-0.3,d+0.5);
+      if (office) {
+        // The blue glass and broad projecting bands are visible; rear elevations remain plain.
+        B.box(M.glass,a+0.3,b-0.3,4.2,h-1.2,d+0.01,d+0.08);
+        for(let x=a+0.5;x<b-0.3;x+=1.2) B.box(blue,x,x+0.055,4.2,h-1.2,d+0.08,d+0.12);
+        for(let y=4.2;y<h-1;y+=3.2) B.box(M.aluminium,a,b,y,y+0.09,d+0.1,d+0.14);
+        for(const y of [3.4,8,h-1.2]) B.box(tin,a-0.5,b+0.5,y,y+0.45,d,d+1.8);
+        B.box(dark,a+0.7,b-0.7,0.5,3.4,d+0.02,d+0.08);
+        for(let x=a+1;x<b;x+=4) B.box(M.concrete,x,x+0.35,0,3.4,d+0.1,d+0.7);
+        sign(item,a+5,b-5,3.9,5.2,d+1.85);
+        B.box(M.aluminium,a,b,h-1.2,h+0.4,d+0.1,d+0.4);
+      } else {
+        for(let x=a+0.5;x<b-1;x+=4.5) {
+          B.box(dark,x,Math.min(x+3.7,b-0.3),h-1.5,h-0.5,d+0.01,d+0.05);
+          B.box(M.concrete,x-0.3,x,0,h+0.3,d,d+0.4);
+        }
+        B.box(blue,a+1,b-1,0,Math.min(h-1.6,2.8),d+0.1,d+0.16);
+        for(let x=a+1;x<b-1;x+=0.45) B.box(M.steelBlue,x,x+0.035,0,Math.min(h-1.6,2.8),d+0.16,d+0.19);
+      }
+      boxCollider(a,b,0,h,c,d);
+    } else if (item.kind === "utility-frame") {
+      // H-frame: two poles, two tie bars low down, two cross-arms with insulators near the top.
+      const {x,z,height:h,width:w}=item;
+      for(const dx of [-w/2,w/2]) B.box(wood,x+dx-0.1,x+dx+0.1,0,h,z-0.1,z+0.1);
+      for(const y of [3,6.2]) B.box(wood,x-w/2,x+w/2,y,y+0.12,z-0.05,z+0.05);
+      for(const y of [h-0.8,h-2.3]) {
+        B.box(wood,x-w/2-0.8,x+w/2+0.8,y,y+0.14,z-0.07,z+0.07);
+        for(const dx of [-w/2-0.65,-w/2+0.2,w/2-0.2,w/2+0.65]) B.cyl(dark,x+dx,z,0.09,y+0.14,y+0.5,6);
+      }
+      for(const dx of [-w/2,w/2]) { const [wx,wz]=worldPoint(x+dx,z); deferCylinder(h/2,0.12,wx,h/2,wz); }
+    } else if (item.kind === "tower") {
+      // Slab tower: near face (+z) read from Street View (paired blue strips, grey vent blocks, board);
+      // side faces carry a plain strip rhythm and the rear is blank (not observed).
+      const { x0:a, x1:b, z0:c, z1:d, height:h } = item, floors = Math.round(h / 4), fh = h / floors, bays = 6, bw = (b - a) / bays;
+      B.box(M.concrete, a, b, 0, h, c, d);
+      for (let f = 1; f < floors; f++) {
+        const y = f * fh;
+        B.box(tin, a, b, y - 0.1, y + 0.1, c, d + 0.1);
+        for (let k = 0; k < bays; k++) {
+          const x = a + k * bw;
+          B.box(blue, x + bw * 0.14, x + bw * 0.14 + 1, y + 0.7, y + fh * 0.8, d + 0.01, d + 0.05);
+          B.box(blue, x + bw * 0.14 + 1.25, x + bw * 0.14 + 2.25, y + 0.7, y + fh * 0.8, d + 0.01, d + 0.05);
+          if (k % 2) B.box(tin, x + bw * 0.14 + 2.8, x + bw * 0.14 + 4, y + 0.5, y + fh * 0.5, d + 0.01, d + 0.06);
+        }
+        for (let zz = c + 2; zz < d - 1.5; zz += 3.6) for (const sx of [a, b]) {
+          const o = sx === a ? -0.05 : 0.01;
+          B.box(blue, sx + o, sx + o + 0.04, y + 0.9, y + fh * 0.75, zz, zz + 0.9);
+        }
+      }
+      const rx0 = a + (b - a) * 0.3, rx1 = b - (b - a) * 0.3;
+      B.box(M.concrete, rx0, rx1, h, h + 3.4, c + 3, d - 3);
+      B.cyl(M.aluminium, (rx0 + rx1) / 2, (c + d) / 2, 0.12, h + 3.4, h + 9, 6);
+      sign(item, a + 1.5, a + 9.5, h - 7, h - 5.2, d + 0.12);
+      boxCollider(a, b, 0, h, c, d);
+    } else if (item.kind === "kerb-paint") {
+      // A thin facing on the existing median; keep its openings and collision geometry.
+      for(const [a,b] of runs(item)) for(let x=a,k=0;x<b;x+=1.2,k++) {
+        for(const z of item.edges) B.box(k%2?white:blue,x,Math.min(x+1.2,b),0.015,0.275,z-0.015,z+0.015);
+      }
+    } else if (item.kind === "atm") {
       const { x, z, width: w, depth: d, height: h } = item;
       B.box(yellow, x - w / 2, x + w / 2, 0, h, z - d, z - 0.3); // red/yellow PNB kiosk (new reference frame)
       B.box(white, x - w / 2 - 0.25, x - w / 2 + 0.85, 0.3, 2.4, z - 0.1, z - 0.05); // portrait flex leaning on the kiosk
@@ -161,6 +234,14 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
     } else if (item.kind === "pole") {
       const { x, z, height: h } = item, mat = item.color === "orange" ? yellow : M.aluminium;
       B.cyl(mat, x, z, 0.09, 0, h, 8);
+      if (item.doubleLamp) {
+        B.box(M.aluminium,x-0.85,x+0.85,h-0.55,h-0.48,z-0.035,z+0.035);
+        for(const dx of [-0.85,0.85]) {
+          B.cyl(M.aluminium,x+dx,z,0.035,h-0.55,h,6);
+          B.box(white,x+dx-0.13,x+dx+0.13,h,h+0.22,z-0.13,z+0.13);
+          B.box(tin,x+dx-0.17,x+dx+0.17,h+0.22,h+0.3,z-0.17,z+0.17);
+        }
+      }
       if (item.signal) {
         B.box(dark, x - 0.16, x + 0.16, h - 1.15, h - 0.2, z + 0.08, z + 0.34);
         [[red, 0.95], [yellow, 0.68], [green, 0.41]].forEach(([m, d]) => B.box(m, x - 0.08, x + 0.08, h - d - 0.06, h - d + 0.06, z + 0.34, z + 0.37));

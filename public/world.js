@@ -880,10 +880,15 @@ export function buildWorld({ RAPIER, scene, world, renderer, campus, makeLabel, 
     }
   }
   const footprints = [tiuPts, tiuModel.footprint];
+  // Surveyed buildings also reserve ground from the generic tree/prop scatter.
+  for (const item of tiuStreet?.items || []) if (["office", "utility", "tower"].includes(item.kind)) {
+    footprints.push([[item.x0,item.z0],[item.x1,item.z0],[item.x1,item.z1],[item.x0,item.z1]].map(([x,z]) => local(x,z)));
+  }
   const streetReplacements = new Set((streetData?.items || []).flatMap((item) => {
     if (item.replaceBuildingIds) return item.replaceBuildingIds.map(String);
     return item.replaceBuilding && item.mount?.building != null ? [String(item.mount.building)] : [];
   }));
+  for (const item of tiuStreet?.items || []) for (const id of item.replaceBuildingIds || []) streetReplacements.add(String(id));
   for (const b of campus.buildings) {
     if (b.id === TIU_ID) continue;
     const pts = outward(b.pts);

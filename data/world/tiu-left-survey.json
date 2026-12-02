@@ -1,0 +1,422 @@
+{
+  "source": "tmkcpdf.pdf",
+  "pages": 10,
+  "imagery": "January 2026 Street View screenshots supplied by Captain",
+  "projection": {
+    "latitude": 22.5760302,
+    "longitude": 88.4284409,
+    "metresPerDegreeLatitude": 110574,
+    "metresPerDegreeLongitude": 102789.64936827077,
+    "mid": [
+      0.37,
+      33.67
+    ],
+    "phi": 1.1162670061112858
+  },
+  "references": [
+    {
+      "reference": 1,
+      "page": 1,
+      "url": "https://maps.app.goo.gl/16w9rgQ4qPDCwkNp9",
+      "resolved": "https://www.google.com/maps/place/Techno+India+University/@22.5732094,88.4273549,27a,75y,298.43h,91.49t/data=!3m7!1e1!3m5!1sJqP7iOJ21AMe7EMBBmqyoQ!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D-1.4895383609518973%26panoid%3DJqP7iOJ21AMe7EMBBmqyoQ%26yaw%3D298.431037076879!7i16384!8i8192!4m6!3m5!1s0x39f970ae9a2e19b5:0x16c43b9069f4b159!8m2!3d22.5759865!4d88.4285004!16s%2Fm%2F0k3lkpp?entry=tts&g_ep=EgoyMDI2MTEyMy4wIPu8ASoASAFQAw%3D%3D&skid=4036e706-70c0-41d2-a2a4-a8918d96548d",
+      "latitude": 22.5732094,
+      "longitude": 88.4273549,
+      "heading": 298.43,
+      "tilt": 91.49,
+      "camera": [
+        -299.15933060857367,
+        2.5,
+        21.529092045261493
+      ],
+      "target": [
+        -297.7013800793463,
+        3.410394441696775,
+        -13.440528774162985
+      ]
+    },
+    {
+      "reference": 2,
+      "page": 1,
+      "url": "https://maps.app.goo.gl/hrys2vPiCi7sfQd86",
+      "error": "<urlopen error [WinError 10054] An existing connection was forcibly closed by the remote host>"
+    },
+    {
+      "reference": 3,
+      "page": 2,
+      "url": "https://maps.app.goo.gl/vJPgJiP57LVb1Vug7",
+      "resolved": "https://www.google.com/maps/place/Techno+India+University/@22.5734622,88.4274809,27a,75y,294.84h,87.07t/data=!3m7!1e1!3m5!1sCZhsR4bbeaaero0bqPfS2w!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D2.926670762679109%26panoid%3DCZhsR4bbeaaero0bqPfS2w%26yaw%3D294.8411529793803!7i16384!8i8192!4m6!3m5!1s0x39f970ae9a2e19b5:0x16c43b9069f4b159!8m2!3d22.5759865!4d88.4285004!16s%2Fm%2F0k3lkpp?entry=tts&g_ep=EgoyMDI2MTEyMy4wIPu8ASoASAFQAw%3D%3D&skid=4dd3528c-4e48-4c30-a7a0-13826fc9a566",
+      "latitude": 22.5734622,
+      "longitude": 88.4274809,
+      "heading": 294.84,
+      "tilt": 87.07,
+      "camera": [
+        -268.35814670194253,
+        2.5,
+        20.893076239081665
+      ],
+      "target": [
+        -269.0927264684458,
+        0.7086030129904608,
+        -14.099214234201789
+      ]
+    },
+    {
+      "reference": 4,
+      "page": 2,
+      "url": "https://maps.app.goo.gl/vBrVmHXjtbHWeggLA",
+      "error": "<urlopen error [WinError 10054] An existing connection was forcibly closed by the remote host>"
+    },
+    {
+      "reference": 5,
+      "page": 3,
+      "url": "https://maps.app.goo.gl/zjdRW4jqezhV925v6",
+      "resolved": "https://www.google.com/maps/place/Techno+India+University/@22.5735467,88.4275257,27a,75y,298.36h,90.58t/data=!3m7!1e1!3m5!1sK6F5hdIEEYJVsd4p1rNTLA!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D-0.5782349661297843%26panoid%3DK6F5hdIEEYJVsd4p1rNTLA%26yaw%3D298.35790949989905!7i16384!8i8192!4m6!3m5!1s0x39f970ae9a2e19b5:0x16c43b9069f4b159!8m2!3d22.5759865!4d88.4285004!16s%2Fm%2F0k3lkpp?entry=tts&g_ep=EgoyMDI2MTEyMy4wIPu8ASoASAFQAw%3D%3D&skid=f3186141-0ed7-4408-bf7e-d4df172cd4e8",
+      "latitude": 22.5735467,
+      "longitude": 88.4275257,
+      "heading": 298.36,
+      "tilt": 90.58,
+      "camera": [
+        -257.94154399483153,
+        2.5,
+        20.92833241313393
+      ],
+      "target": [
+        -256.5263179945657,
+        2.8543139408104468,
+        -14.043043530173932
+      ]
+    },
+    {
+      "reference": 6,
+      "page": 3,
+      "url": "https://maps.app.goo.gl/Btzeza5iiKZdyBvMA",
+      "error": "<urlopen error [WinError 10054] An existing connection was forcibly closed by the remote host>"
+    },
+    {
+      "reference": 7,
+      "page": 4,
+      "url": "https://maps.app.goo.gl/ybRT3gHAPmT9gdzb7",
+      "resolved": "https://www.google.com/maps/place/Techno+India+University/@22.573791,88.4276488,27a,75y,296.18h,87.5t/data=!3m7!1e1!3m5!1srv2FZEPXuz81KPAO7nJ9KQ!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D2.498721912958544%26panoid%3Drv2FZEPXuz81KPAO7nJ9KQ%26yaw%3D296.1835165740434!7i16384!8i8192!4m6!3m5!1s0x39f970ae9a2e19b5:0x16c43b9069f4b159!8m2!3d22.5759865!4d88.4285004!16s%2Fm%2F0k3lkpp?entry=tts&g_ep=EgoyMDI2MTEyMy4wIPu8ASoASAFQAw%3D%3D&skid=e4615291-9acd-4c1d-aefc-059adf8c9120",
+      "latitude": 22.573791,
+      "longitude": 88.4276488,
+      "heading": 296.18,
+      "tilt": 87.5,
+      "camera": [
+        -228.11568435142343,
+        2.5,
+        20.43713634232725
+      ],
+      "target": [
+        -228.031758719752,
+        0.971866998202078,
+        -14.562763035933088
+      ]
+    },
+    {
+      "reference": 8,
+      "page": 4,
+      "url": "https://maps.app.goo.gl/mvNQLM9Lh8FSJuNP6",
+      "resolved": "https://www.google.com/maps/place/Techno+India+University/@22.5738729,88.4276951,27a,75y,298.54h,87.39t/data=!3m7!1e1!3m5!1sqtQWZt6Z0nQIQU0sIsJn3A!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D2.6067970014607766%26panoid%3DqtQWZt6Z0nQIQU0sIsJn3A%26yaw%3D298.53671414377675!7i16384!8i8192!4m6!3m5!1s0x39f970ae9a2e19b5:0x16c43b9069f4b159!8m2!3d22.5759865!4d88.4285004!16s%2Fm%2F0k3lkpp?entry=tts&g_ep=EgoyMDI2MTEyMy4wIPu8ASoASAFQAw%3D%3D&skid=08c5742e-7832-46b0-a80a-11f8f202747f",
+      "latitude": 22.5738729,
+      "longitude": 88.4276951,
+      "heading": 298.54,
+      "tilt": 87.39,
+      "camera": [
+        -217.88969123101884,
+        2.5,
+        20.737142808789258
+      ],
+      "target": [
+        -216.3646065775802,
+        0.9045380028786101,
+        -14.229614501545456
+      ]
+    },
+    {
+      "reference": 9,
+      "page": 5,
+      "url": "https://maps.app.goo.gl/VyzuKzYo4uVsZpis7",
+      "error": "<urlopen error [WinError 10054] An existing connection was forcibly closed by the remote host>"
+    },
+    {
+      "reference": 10,
+      "page": 5,
+      "url": "https://maps.app.goo.gl/Zet9CYrEZWPepjdT8",
+      "error": "<urlopen error [WinError 10054] An existing connection was forcibly closed by the remote host>"
+    },
+    {
+      "reference": 11,
+      "page": 6,
+      "url": "https://maps.app.goo.gl/9BNfkSRZzbot8h5u6",
+      "resolved": "https://www.google.com/maps/place/Techno+India+University/@22.5742077,88.4278536,27a,75y,291.95h,93.61t/data=!3m7!1e1!3m5!1siJxHEz-E2HZ7QIauMlj_ew!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D-3.608646191450987%26panoid%3DiJxHEz-E2HZ7QIauMlj_ew%26yaw%3D291.95201892822877!7i16384!8i8192!4m6!3m5!1s0x39f970ae9a2e19b5:0x16c43b9069f4b159!8m2!3d22.5759865!4d88.4285004!16s%2Fm%2F0k3lkpp?entry=tts&g_ep=EgoyMDI2MTEyMy4wIPu8ASoASAFQAw%3D%3D&skid=306c054d-e395-4f0d-b193-1c718a16d84c",
+      "latitude": 22.5742077,
+      "longitude": 88.4278536,
+      "heading": 291.95,
+      "tilt": 93.61,
+      "camera": [
+        -177.4753557316708,
+        2.5,
+        19.12180484753349
+      ],
+      "target": [
+        -179.9732645817285,
+        4.708146253271412,
+        -15.788944949295612
+      ]
+    },
+    {
+      "reference": 12,
+      "page": 6,
+      "url": "https://maps.app.goo.gl/ruznD2fWF3uiNn3U9",
+      "error": "<urlopen error [WinError 10054] An existing connection was forcibly closed by the remote host>"
+    },
+    {
+      "reference": 13,
+      "page": 7,
+      "url": "https://maps.app.goo.gl/wDSckUgGvaLKjb6z5",
+      "resolved": "https://www.google.com/maps/place/Techno+India+University/@22.5743687,88.42794,27a,75y,297.01h,97.24t/data=!3m7!1e1!3m5!1skLeejAUhXwT02_7L6EaVnQ!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D-7.240184930496383%26panoid%3DkLeejAUhXwT02_7L6EaVnQ%26yaw%3D297.00763819738813!7i16384!8i8192!4m6!3m5!1s0x39f970ae9a2e19b5:0x16c43b9069f4b159!8m2!3d22.5759865!4d88.4285004!16s%2Fm%2F0k3lkpp?entry=tts&g_ep=EgoyMDI2MTEyMy4wIPu8ASoASAFQAw%3D%3D&skid=14c6164d-fec7-413e-8e8f-afc51d252537",
+      "latitude": 22.5743687,
+      "longitude": 88.42794,
+      "heading": 297.01,
+      "tilt": 97.24,
+      "camera": [
+        -157.58133960546286,
+        2.5,
+        19.28515780081714
+      ],
+      "target": [
+        -156.99042382230152,
+        6.9463550034263815,
+        -15.709853537046584
+      ]
+    },
+    {
+      "reference": 14,
+      "page": 7,
+      "url": "https://maps.app.goo.gl/XE1r5ABus9qJpL9w6",
+      "resolved": "https://www.google.com/maps/place/Techno+India+University/@22.5746135,88.4280741,27a,75y,305.61h,98.12t/data=!3m7!1e1!3m5!1shM8oO5F2LrwvYeSjYMe1ww!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D-8.11770111080817%26panoid%3DhM8oO5F2LrwvYeSjYMe1ww%26yaw%3D305.60858097919845!7i16384!8i8192!4m6!3m5!1s0x39f970ae9a2e19b5:0x16c43b9069f4b159!8m2!3d22.5759865!4d88.4285004!16s%2Fm%2F0k3lkpp?entry=tts&g_ep=EgoyMDI2MTEyMy4wIPu8ASoASAFQAw%3D%3D&skid=3e83804d-ab41-4246-a113-8ef66727b06d",
+      "latitude": 22.5746135,
+      "longitude": 88.4280741,
+      "heading": 305.61,
+      "tilt": 98.12,
+      "camera": [
+        -127.20939052641752,
+        2.5,
+        19.785573617253064
+      ],
+      "target": [
+        -121.3921277359314,
+        7.493703039180448,
+        -14.727604353290673
+      ]
+    },
+    {
+      "reference": 15,
+      "page": 8,
+      "url": "https://maps.app.goo.gl/MSVrW9XHPwHYf7AeA",
+      "resolved": "https://www.google.com/maps/place/Techno+India+University/@22.5747039,88.4281129,27a,75y,299.11h,96.73t/data=!3m7!1e1!3m5!1s546mKiox8ZHjdQZ0afVBmQ!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D-6.7254019456515834%26panoid%3D546mKiox8ZHjdQZ0afVBmQ%26yaw%3D299.10629762675774!7i16384!8i8192!4m6!3m5!1s0x39f970ae9a2e19b5:0x16c43b9069f4b159!8m2!3d22.5759865!4d88.4285004!16s%2Fm%2F0k3lkpp?entry=tts&g_ep=EgoyMDI2MTEyMy4wIPu8ASoASAFQAw%3D%3D&skid=01ec933b-b9a8-4020-b802-8e0abfa76129",
+      "latitude": 22.5747039,
+      "longitude": 88.4281129,
+      "heading": 299.11,
+      "tilt": 96.73,
+      "camera": [
+        -116.47741176333479,
+        2.5,
+        18.980287197870844
+      ],
+      "target": [
+        -114.6045458412424,
+        6.630135047009841,
+        -15.96956792683411
+      ]
+    },
+    {
+      "reference": 16,
+      "page": 8,
+      "url": "https://maps.app.goo.gl/Hec4J9JKkR4hF9ed9",
+      "resolved": "https://www.google.com/maps/place/Techno+India+University/@22.574868,88.428199,27a,75y,300.51h,94.59t/data=!3m7!1e1!3m5!1ssiv9vV8mAT3Avww6kfYLkg!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D-4.586680131646332%26panoid%3Dsiv9vV8mAT3Avww6kfYLkg%26yaw%3D300.5054328091673!7i16384!8i8192!4m6!3m5!1s0x39f970ae9a2e19b5:0x16c43b9069f4b159!8m2!3d22.5759865!4d88.4285004!16s%2Fm%2F0k3lkpp?entry=tts&g_ep=EgoyMDI2MTEyMy4wIPu8ASoASAFQAw%3D%3D&skid=c9af864e-63b2-4952-8fb4-be124d69b9ee",
+      "latitude": 22.574868,
+      "longitude": 88.428199,
+      "heading": 300.51,
+      "tilt": 94.59,
+      "camera": [
+        -96.28895800661155,
+        2.5,
+        18.96544050849662
+      ],
+      "target": [
+        -93.56275006731919,
+        5.309885026018216,
+        -15.928223533442846
+      ]
+    },
+    {
+      "reference": 17,
+      "page": 9,
+      "url": "https://maps.app.goo.gl/YYNCSYVVFanEZQT49",
+      "resolved": "https://www.google.com/maps/place/Techno+India+University/@22.5751078,88.4283259,27a,75y,311.59h,95.28t/data=!3m7!1e1!3m5!1sffGM5Ie8c4AidicpHd3owQ!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D-5.283837830499891%26panoid%3DffGM5Ie8c4AidicpHd3owQ%26yaw%3D311.59172246351574!7i16384!8i8192!4m6!3m5!1s0x39f970ae9a2e19b5:0x16c43b9069f4b159!8m2!3d22.5759865!4d88.4285004!16s%2Fm%2F0k3lkpp?entry=tts&g_ep=EgoyMDI2MTEyMy4wIPu8ASoASAFQAw%3D%3D&skid=edd5705a-fb6f-48cc-8f69-4b575fa4030d",
+      "latitude": 22.5751078,
+      "longitude": 88.4283259,
+      "heading": 311.59,
+      "tilt": 95.28,
+      "camera": [
+        -66.73867154237018,
+        2.5,
+        19.043645127903964
+      ],
+      "target": [
+        -57.35743656113604,
+        5.734529786807318,
+        -14.675673225628465
+      ]
+    },
+    {
+      "reference": 18,
+      "page": 9,
+      "url": "https://maps.app.goo.gl/9NX3ur9DzgSAR3JTA",
+      "resolved": "https://www.google.com/maps/place/Techno+India+University/@22.575271,88.4284083,27a,75y,293.73h,98.09t/data=!3m7!1e1!3m5!1s9YxmlvmBJkyOSH2YU8GepA!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D-8.086161975934857%26panoid%3D9YxmlvmBJkyOSH2YU8GepA%26yaw%3D293.7254579249005!7i16384!8i8192!4m6!3m5!1s0x39f970ae9a2e19b5:0x16c43b9069f4b159!8m2!3d22.5759865!4d88.4285004!16s%2Fm%2F0k3lkpp?entry=tts&g_ep=EgoyMDI2MTEyMy4wIPu8ASoASAFQAw%3D%3D&skid=ea61f787-688f-4ca4-bbbe-d1c5b4d3a275",
+      "latitude": 22.575271,
+      "longitude": 88.4284083,
+      "heading": 293.73,
+      "tilt": 98.09,
+      "camera": [
+        -46.80660648373246,
+        2.5,
+        18.73078335957299
+      ],
+      "target": [
+        -48.21891705547495,
+        7.475005419447668,
+        -16.240710443937097
+      ]
+    },
+    {
+      "reference": 19,
+      "page": 10,
+      "url": "https://maps.app.goo.gl/YYNCSYVVFanEZQT49",
+      "resolved": "https://www.google.com/maps/place/Techno+India+University/@22.5751078,88.4283259,27a,75y,311.59h,95.28t/data=!3m7!1e1!3m5!1sffGM5Ie8c4AidicpHd3owQ!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D-5.283837830499891%26panoid%3DffGM5Ie8c4AidicpHd3owQ%26yaw%3D311.59172246351574!7i16384!8i8192!4m6!3m5!1s0x39f970ae9a2e19b5:0x16c43b9069f4b159!8m2!3d22.5759865!4d88.4285004!16s%2Fm%2F0k3lkpp?entry=tts&g_ep=EgoyMDI2MTEyMy4wIPu8ASoASAFQAw%3D%3D&skid=edd5705a-fb6f-48cc-8f69-4b575fa4030d",
+      "latitude": 22.5751078,
+      "longitude": 88.4283259,
+      "heading": 311.59,
+      "tilt": 95.28,
+      "camera": [
+        -66.73867154237018,
+        2.5,
+        19.043645127903964
+      ],
+      "target": [
+        -57.35743656113604,
+        5.734529786807318,
+        -14.675673225628465
+      ]
+    },
+    {
+      "reference": 20,
+      "page": 10,
+      "url": "https://maps.app.goo.gl/9NX3ur9DzgSAR3JTA",
+      "resolved": "https://www.google.com/maps/place/Techno+India+University/@22.575271,88.4284083,27a,75y,293.73h,98.09t/data=!3m7!1e1!3m5!1s9YxmlvmBJkyOSH2YU8GepA!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D-8.086161975934857%26panoid%3D9YxmlvmBJkyOSH2YU8GepA%26yaw%3D293.7254579249005!7i16384!8i8192!4m6!3m5!1s0x39f970ae9a2e19b5:0x16c43b9069f4b159!8m2!3d22.5759865!4d88.4285004!16s%2Fm%2F0k3lkpp?entry=tts&g_ep=EgoyMDI2MTEyMy4wIPu8ASoASAFQAw%3D%3D&skid=ea61f787-688f-4ca4-bbbe-d1c5b4d3a275",
+      "latitude": 22.575271,
+      "longitude": 88.4284083,
+      "heading": 293.73,
+      "tilt": 98.09,
+      "camera": [
+        -46.80660648373246,
+        2.5,
+        18.73078335957299
+      ],
+      "target": [
+        -48.21891705547495,
+        7.475005419447668,
+        -16.240710443937097
+      ]
+    },
+    {
+      "reference": "P1",
+      "page": null,
+      "url": "Captain screenshot, 2026-12-03",
+      "latitude": 22.5752451,
+      "longitude": 88.4283462,
+      "heading": 296.81,
+      "tilt": 108.97,
+      "panorama": "gg4w14b7aOCJhtgoE9AuJQ",
+      "camera": [
+        -52.18,
+        2.5,
+        14.25
+      ],
+      "note": "Street View, Street Number 2, Jan 2026: Haldia tower behind the TIU gate, ATM kiosk and blue glass block at right."
+    },
+    {
+      "reference": "P2",
+      "page": null,
+      "url": "Captain screenshot, 2026-12-03",
+      "latitude": 22.5752451,
+      "longitude": 88.4283462,
+      "heading": 279.82,
+      "tilt": 91.96,
+      "panorama": "gg4w14b7aOCJhtgoE9AuJQ",
+      "camera": [
+        -52.18,
+        2.5,
+        14.25
+      ],
+      "note": "Same pano, level view: near face of the tower, Haldia board upper left, roof plant room."
+    }
+  ],
+  "observations": [
+    {
+      "refs": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "feature": "Grey panel wall, occasional blue infill, white pedestrian railing; mature trees behind."
+    },
+    {
+      "refs": [
+        1,
+        8,
+        9,
+        10,
+        12
+      ],
+      "feature": "Low concrete utility structure, blue shutter/gate and open electrical frame."
+    },
+    {
+      "refs": [
+        13,
+        14,
+        15,
+        16
+      ],
+      "feature": "Times House blue glazed facade, grey roof cap, projecting horizontal bands, low gatehouse and driveway."
+    },
+    {
+      "refs": [
+        17,
+        18,
+        19,
+        20
+      ],
+      "feature": "Dense palms between Times House and TIU, pedestrian railings, open driveways, PNB kiosk near TIU."
+    },
+    {
+      "refs": [
+        "P1",
+        "P2"
+      ],
+      "feature": "Haldia tower: white slab, about 15 storeys, paired narrow blue window strips with grey vent blocks on the near face, set-back roof plant and mast, small HALDIA board upper left."
+    }
+  ],
+  "uncertainty": [
+    "Panorama coordinates locate cameras, not the observed objects. Object setbacks, heights and widths remain visual estimates.",
+    "References 11 and 20 show the same TIU-side view but link to different panorama locations. References 17/19 and 18/20 reuse links despite different images. Do not treat every image/link pairing as a survey.",
+    "Some short links failed to resolve; errors retained beside their reference numbers.",
+    "Times House placement follows the consistent 13-16 sequence; its rear and hidden elevations are simplified. Utility structure placement uses reference 8 and adjacent scene ordering; reference 1 appears inconsistent.",
+    "Haldia tower: Captain gives its height as 55-70 m, modelled at 60 m (15 storeys). Distance from the pano (about 85 m along heading 280 degrees) comes from the roofline angle for a 60 m height; footprint 28 x 18 m is read from the near-face width. Side faces follow a plain strip rhythm and the rear is blank. Four small Overture footprints (ov298-ov301) under it are replaced."
+  ],
+  "provenance": "New procedural geometry and existing repo materials/trees; source photography is not embedded."
+}

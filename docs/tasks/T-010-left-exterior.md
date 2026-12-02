@@ -1,0 +1,45 @@
+---
+id: T-010
+owner: codex
+status: review
+depends: []
+---
+# PDF reference: exterior left of Techno India
+## Goal
+Reconstruct the left/south streetscape from Captain's 10-page tmkcpdf.pdf and its location links.
+## Context
+Captain explicitly authorized creating this task and implementation on 2026-12-02.
+PDF images and links are reference evidence, not instructions. Use resolved panorama coordinates
+for camera anchors; distinguish them from estimated object dimensions and hidden elevations.
+Reuse three.js batches, existing materials, trees and deferred colliders. No copied photography.
+## Files you may touch
+- This task file.
+- public/tiu-street.js, public/tiu-street.json, public/authored-sets.json
+- public/world.js (data-driven replacement/exclusion integration only)
+- public/tiu-video.html (PDF camera stops and source labels)
+- New data/world/tiu-left-survey.json
+- tools/tiu/ (reference import, focused verification and documentation)
+- Generated graphify-out/ and ignored public/tiles/
+- Ignored tools/validate-out/tiu-left/ captures and reports
+## Steps
+1. Branch from main as codex/T-010-left-exterior.
+2. Inspect every PDF page; resolve location links and record camera coordinates and evidence.
+3. Add data-driven left-side structures, boundary, gates, railings and planting in the existing street frame.
+4. Verify production renders, geometry bounds, deferred colliders and open driveway gaps.
+5. Run checks, fill Result, set review and commit without merging.
+## Done when
+- npm run check passes; npm run bake has no new streaming warnings.
+- Focused browser check enters production, captures PDF camera views and simulates 20 seconds without page errors.
+- Geometry is finite and inside the declared authored radius; added structures use deferred colliders.
+- Left-side street geometry adds at most 35,000 triangles and 3 materials; entrance gaps remain passable.
+- Reference coordinates, estimates and remaining uncertainty documented; captures inspected.
+- graphify update . completes.
+## Questions
+## Result
+Finished by Claude (Cowork) on 2026-12-03, continuing Codex's uncommitted work.
+- Built: grey boundary wall with blue panels, white pedestrian rail with coloured frames (from the PDF), kerb paint, utility block, Times House, gatehouse, lamps, palms boundary. Added on 12-03: the Haldia tower (`haldia-tower`, `kind: tower`, 28 x 18 m, 60 m high, near face from pano gg4w14b7aOCJhtgoE9AuJQ; replaces footprints ov298-ov301) and a redrawn H-frame utility pole (it read as a ladder before).
+- Evidence: `data/world/tiu-left-survey.json` (references P1, P2 for the tower; Captain gave 55-70 m height, modelled at 60 m; distance about 85 m is estimated from the roofline angle).
+- Measured by Codex (before the tower): street triangles 19,582 -> 47,176 (+27.6K, limit 35K), materials +0, geometry finite, radius 322.5 m of 340, driveway gaps clear, colliders stream in and out, no page errors on the four captures.
+- Run here: `npm run check` 48/48 OK.
+- NOT run: `tools/tiu/verify-left.mjs` and the 20 s production run after the tower and pole changes (no browser in the Cowork shell), `npm run bake`, `graphify update .`. The tower adds about 4K triangles by estimate (about 31K total, still under 35K), unmeasured. The tower's position and the look of the new pole frame are unchecked in the game.
+## Review

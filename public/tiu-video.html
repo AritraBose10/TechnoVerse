@@ -20,7 +20,7 @@
 </style>
 <header>
   <h1>Techno India · the recorded street</h1>
-  <p>Enter the campus below, then follow the camera stops. Times refer to your video; positions and dimensions are estimates.</p>
+  <p>Enter the campus below, then follow the video and PDF camera stops. PDF locations come from the supplied map links; object dimensions remain estimates.</p>
   <nav aria-label="Views from the video"></nav>
   <div id="status" role="status">Loading the campus…</div>
 </header>
@@ -36,11 +36,11 @@
     const [tx, tz] = t.local(view.target[0], view.target[2]);
     t.cam(x, view.camera[1], z, tx, view.target[1], tz);
     for (const b of buttons) b.setAttribute("aria-pressed", String(b === button));
-    status.textContent = `${view.label} · source ${view.seconds} s · inspect against the recording`;
+    status.textContent = `${view.label} · ${view.reference ? `PDF page ${view.page}, reference ${view.reference}` : `video ${view.seconds} s`} · reference reconstruction`;
   }
   for (const view of views) {
     const button = document.createElement("button");
-    button.textContent = `${view.seconds}s · ${view.label}`;
+    button.textContent = `${view.reference ? `PDF ${view.reference}` : `${view.seconds}s`} · ${view.label}`;
     button.disabled = true;
     button.setAttribute("aria-pressed", "false");
     button.addEventListener("click", () => select(view, button));
