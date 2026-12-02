@@ -205,6 +205,18 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
       B.quad(tin, [[rid, rh, d + 0.4], [b + 0.3, h, d + 0.4], [b + 0.3, h, c - 0.4], [rid, rh, c - 0.4]], ph.uv, [0.3, 1, 0]);
       B.tri(blue, [[a, h, d], [b, h, d], [rid, rh, d]], [[0, 0], [1, 0], [0.5, 1]], [0, 0, 1]);
       boxCollider(a, b, 0, h, c, d);
+    } else if (item.kind === "compound-gate") {
+      // Black iron double gate, both leaves swung open (inwards, towards -z), grey piers either side.
+      const { x, z, width: w } = item, x0 = x - w / 2, x1 = x + w / 2;
+      for (const px of [x0, x1]) {
+        B.box(M.concrete, px - 0.3, px + 0.3, 0, 2.4, z - 0.3, z + 0.3);
+        B.box(tin, px - 0.36, px + 0.36, 2.4, 2.52, z - 0.36, z + 0.36);
+        boxCollider(px - 0.3, px + 0.3, 0, 2.4, z - 0.3, z + 0.3);
+        const lx = px + (px === x0 ? 0.36 : -0.36);
+        B.box(dark, lx - 0.025, lx + 0.025, 0.25, 0.4, z - 3.4, z - 0.3);
+        B.box(dark, lx - 0.025, lx + 0.025, 1.8, 1.95, z - 3.4, z - 0.3);
+        for (let zz = z - 3.4; zz < z - 0.3; zz += 0.22) B.box(dark, lx - 0.02, lx + 0.02, 0.25, 1.95, zz, zz + 0.04);
+      }
     } else if (item.kind === "kerb-paint") {
       // A thin facing on the existing median; keep its openings and collision geometry.
       for(const [a,b] of runs(item)) for(let x=a,k=0;x<b;x+=1.2,k++) {

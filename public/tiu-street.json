@@ -349,6 +349,16 @@
   ],
   "items": [
     {
+      "source": "street view pano gg4w14b7aOCJhtgoE9AuJQ (22.5752451, 88.4283462, heading 292.9, pitch -8.9, Jan 2026)",
+      "status": "estimated",
+      "id": "haldia-gate",
+      "kind": "compound-gate",
+      "x": -54,
+      "z": 6.5,
+      "width": 6,
+      "note": "Captain (2026-12-03): the black double gate of the Haldia compound, both leaves open, in the pano's left-centre about 5-6 m ahead of camera x -52.2, z 14.25 (rail ends just west of it; ATM about 7 m to its right). Position accurate to about 2 m."
+    },
+    {
       "source": "street view pano g_1ebpeSKwEokHnBj0a5eg (22.5727747, 88.427065, heading 297.7, Jan 2026)",
       "status": "estimated",
       "id": "nirmal-shed",
@@ -890,7 +900,7 @@
       "id": "left-pedestrian-rail",
       "kind": "railing",
       "x0": -375,
-      "x1": -50,
+      "x1": -58,
       "z": 7.5,
       "frames": true,
       "gaps": [
