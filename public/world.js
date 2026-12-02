@@ -884,6 +884,9 @@ export function buildWorld({ RAPIER, scene, world, renderer, campus, makeLabel, 
   for (const item of tiuStreet?.items || []) if (["office", "utility", "tower"].includes(item.kind)) {
     footprints.push([[item.x0,item.z0],[item.x1,item.z0],[item.x1,item.z1],[item.x0,item.z1]].map(([x,z]) => local(x,z)));
   }
+  // Driveway behind a compound gate stays clear of the random tree scatter and of surveyed palms.
+  const gateCorridors = (tiuStreet?.items || []).filter((i) => i.kind === "compound-gate").map((i) => ({ x0: i.x - i.width / 2 - 1, x1: i.x + i.width / 2 + 1, z0: i.z - 16, z1: i.z + 1 }));
+  for (const c of gateCorridors) footprints.push([[c.x0,c.z0],[c.x1,c.z0],[c.x1,c.z1],[c.x0,c.z1]].map(([x,z]) => local(x,z)));
   const streetReplacements = new Set((streetData?.items || []).flatMap((item) => {
     if (item.replaceBuildingIds) return item.replaceBuildingIds.map(String);
     return item.replaceBuilding && item.mount?.building != null ? [String(item.mount.building)] : [];
@@ -1151,6 +1154,7 @@ export function buildWorld({ RAPIER, scene, world, renderer, campus, makeLabel, 
   // The video shows a palm avenue at the entrance and broad crowns above the north stalls.
   // Locations remain estimates in data, while the entire set follows the mapped TIU anchor.
   for (const tree of tiuStreet?.campusTrees || []) {
+    if (gateCorridors.some((c) => tree.x > c.x0 && tree.x < c.x1 && tree.z > c.z0 && tree.z < c.z1)) continue;
     const [x, z] = local(tree.x, tree.z);
     const h = forest.add(tree.kind, x, 0, z, { scale: tree.scale, yaw: tree.x * 0.2, variant: Math.abs(Math.round(tree.x)) % 2 });
     deferCylinder(Math.min(h, 3) / 2, 0.25, x, Math.min(h, 3) / 2, z);
