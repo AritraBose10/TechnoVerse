@@ -114,13 +114,23 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
         B.box(M.aluminium, wx0 - 0.04, wx1 + 0.04, 1.14, 1.2, d + 0.03, d + 0.14);
       } else {
         const gw=Math.min(8,(b-a)*0.5), g0=a+(b-a)*0.24, g1=g0+gw;
+        const gt = item.gateTexture, q0 = g0 - 3.5, q1 = g1 + 3.5, gTop = gt ? h - 3.57 : Math.min(h - 1.6, 3);
         for(let x=a+0.5;x<b-1;x+=4.5) {
           B.box(dark,x,Math.min(x+3.7,b-0.3),h-1.5,h-0.5,d+0.01,d+0.05);
-          if (x-0.3<g0||x>g1) B.box(M.concrete,x-0.3,x,0,h+0.3,d,d+0.4); // no pilaster across the gate
+          if ((x-0.3<g0||x>g1) && !(gt && x > q0 - 0.3 && x - 0.3 < q1)) B.box(M.concrete,x-0.3,x,0,h+0.3,d,d+0.4); // no pilaster across the gate
         }
         // PDF refs 9 and 10: a single blue gate about a quarter of the way along, plain concrete either side.
-        B.box(blue,g0,g1,0,Math.min(h-1.6,3),d+0.1,d+0.16);
-        for(let x=g0;x<g1;x+=0.45) B.box(M.steelBlue,x,x+0.035,0,Math.min(h-1.6,3),d+0.16,d+0.19);
+        B.box(blue,g0,g1,0,gTop,d+0.1,d+0.16);
+        if (!gt) for(let x=g0;x<g1;x+=0.45) B.box(M.steelBlue,x,x+0.035,0,gTop,d+0.16,d+0.19);
+        if (gt) {
+          // Face-on Street View crop (Jan 2026): canopy, five blue gate panels and the grey wall either side, 15 m x 3.57 m.
+          if (!photoMats[gt]) {
+            const tex = new THREE.TextureLoader().load(gt);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            photoMats[gt] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 });
+          }
+          B.quad(photoMats[gt], [[q0, h - 3.57, d + 0.2], [q1, h - 3.57, d + 0.2], [q1, h, d + 0.2], [q0, h, d + 0.2]], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 0, 1]);
+        }
       }
       boxCollider(a,b,0,h,c,d);
     } else if (item.kind === "utility-frame") {

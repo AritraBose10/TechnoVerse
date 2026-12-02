@@ -785,6 +785,7 @@
       "status": "estimated",
       "id": "left-utility",
       "kind": "utility",
+      "gateTexture": "/textures/tiu/utility-gate.jpg",
       "x0": -211,
       "x1": -181,
       "z0": -14,
