@@ -15,6 +15,8 @@
 // Coordinates here are the building's own: x runs along the street face (north end is +x),
 // y is up, z points out of the entrance toward the road. Units are metres.
 // Dimensions are estimates from the photographs, not survey measurements.
+// T-009: settled frames at 2 s and 27 s in Captain's recording refine the street face.
+// Evidence and deliberately unverified parts: data/world/tiu-exterior-survey.json.
 import * as THREE from "three";
 import { Batch } from "/geom.js";
 import { makeMaterials, picture, streakMaterial, seeded, setAnisotropy } from "/pbr.js";
@@ -39,6 +41,15 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
   const rnd = seeded(4242);
   const range = (a, b) => a + rnd() * (b - a);
   const M = makeMaterials();
+  // The curved facade has alternating pale panels, not heavy horizontal floor bands (video 2 s).
+  const paleGlazing = new THREE.MeshStandardMaterial({ color: "#b6c6be", metalness: 0.3, roughness: 0.37, envMapIntensity: 0.8 });
+  // Photo of the real curved curtain wall (video 2 s), tiled: 12 m wide and 6.2 m tall per tile.
+  const glassPhotoTex = new THREE.TextureLoader().load("/textures/tiu/tower-glass.jpg");
+  glassPhotoTex.colorSpace = THREE.SRGBColorSpace;
+  glassPhotoTex.wrapS = glassPhotoTex.wrapT = THREE.RepeatWrapping;
+  glassPhotoTex.repeat.set(1 / 12, 1 / 6.2);
+  glassPhotoTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const glassPhoto = new THREE.MeshStandardMaterial({ map: glassPhotoTex, metalness: 0.2, roughness: 0.42, envMapIntensity: 0.7 });
   const streaks = streakMaterial();
   const G = new THREE.Group();
   G.position.set(mid[0], 0, mid[1]);
@@ -386,21 +397,25 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       B.box(M.plaster, cx - 0.3, cx, Y_POD, 3 * F + 0.35, 0, rd - r);
       B.box(M.plaster, XN, XN + rd - r, Y_POD, 3 * F + 0.35, cz - 0.3, cz);
       B.ring(M.plaster, cx, cz, r - 0.6, rd, a0, a1, Y_POD + 0.001, false);
-      // the tall glass quarter-drum
-      B.arc(M.glass, cx, cz, r, a0, a1, 3 * F + 0.35, yTop);
+      // Narrow pale columns alternate with blue-green glazing, including the lower drum.
+      B.arc(glassPhoto, cx, cz, r, a0, a1, 3 * F + 0.35, yTop);
       const nV = 13;
+      for (let i = 1; i < nV; i += 2) {
+        const start = a0 + ((a1 - a0) * i) / nV;
+        const end = a0 + ((a1 - a0) * (i + 1)) / nV;
+        B.arc(paleGlazing, cx, cz, rd - 0.105, start, end, Y_POD + 0.75, 3 * F - 0.55, { segs: 2 });
+      }
       for (let i = 0; i <= nV; i++) {
         const a = a0 + ((a1 - a0) * i) / nV;
         const m = new THREE.Matrix4().makeRotationY(a).setPosition(cx + (r + 0.04) * Math.sin(a), (3 * F + 0.35 + yTop) / 2, cz + (r + 0.04) * Math.cos(a));
-        B.obox(M.aluminium, m, 0.06, yTop - 3 * F - 0.35, 0.1);
         if (i < nV) {
           const am = a + (a1 - a0) / nV / 2;
           const md = new THREE.Matrix4().makeRotationY(am).setPosition(cx + (rd - 0.08) * Math.sin(am), (Y_POD + 0.75 + 3 * F - 0.55) / 2, cz + (rd - 0.08) * Math.cos(am));
           B.obox(M.aluminium, md, 0.06, 3 * F - 0.55 - Y_POD - 0.75, 0.1);
         }
       }
-      for (let y = 3 * F + 0.35 + 1.23; y < yTop - 0.3; y += 1.23) B.arc(M.aluminium, cx, cz, r + 0.07, a0, a1, y - 0.025, y + 0.025);
-      for (let l = 4; l < 9; l++) B.arc(M.frameWhite, cx, cz, r + 0.08, a0, a1, l * F - 0.16, l * F + 0.16); // slab edges show as white lines
+      // (the photo carries the mullions and transoms of the upper drum)
+      // Thin transoms continue the vertical grid; the broad bands belong only to the lower drum.
       // cornice with the group's name, and the logo standing above it
       const rc = r + 0.35;
       B.arc(M.plaster, cx, cz, rc, a0, a1, yTop, yTop + 2.3);
@@ -580,31 +595,46 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       B.arc(streaks, PX, cz, R + 0.512, -half, half, yE + 0.55, yE + 1.4, { segs: 20, u0: u, uScale: 1 / 7, vFit: true });
     }
 
-    // ---- upper floors of the front bar: ribbon windows between white bands ----
+    // The low ribbon-window wing ends beside the entrance. The settled 12/27/40 s
+    // views show a taller glazed volume over the porch, rather than two low ribbons.
     for (let l = 0; l < 2; l++) {
       const y = 2 * F + 1.08 + l * 3.16; // sits on the entablature
       const yb = l === 0 ? yE + 1.48 : y;
-      B.box(M.plaster, XS, XJ, yb, y + 1.0, -0.3, 0);
-      B.box(M.plaster, XS, XJ, y + 0.92, y + 1.0, 0, 0.1); // sill line
-      curtain(front, { s0: XS, s1: XJ, y0: y + 1.0, y1: y + 2.85, pw: 1.3, ph: 1.85, o: -0.14 });
-      for (let x = XS; x < XJ - 1; x += 5.2) B.box(M.plaster, x, x + 0.6, y + 1.0, y + 2.85, -0.3, 0.04); // piers
-      B.box(M.plaster, XJ - 0.6, XJ, y + 1.0, y + 2.85, -0.3, 0.04);
-      B.box(M.plaster, XS, XJ, y + 2.85, y + 3.16, -0.3, 0.0);
-      stain(front, XS, XJ, y + 0.92, 0.8);
-      for (let k = 0; k < 5; k++) acUnit(front, XS + 4 + k * 13.5 + rnd() * 2, y + 0.2);
+      B.box(M.plaster, XS, px0, yb, y + 1.0, -0.3, 0);
+      B.box(M.plaster, XS, px0, y + 0.92, y + 1.0, 0, 0.1);
+      curtain(front, { s0: XS, s1: px0, y0: y + 1.0, y1: y + 2.85, pw: 1.3, ph: 1.85, o: -0.14 });
+      for (let x = XS; x < px0 - 1; x += 5.2) B.box(M.plaster, x, x + 0.6, y + 1.0, y + 2.85, -0.3, 0.04);
+      B.box(M.plaster, px0 - 0.6, px0, y + 1.0, y + 2.85, -0.3, 0.04);
+      B.box(M.plaster, XS, px0, y + 2.85, y + 3.16, -0.3, 0.0);
+      stain(front, XS, px0, y + 0.92, 0.8);
+      // Air conditioners belong to the low wing, not across the new entrance glass.
+      for (let k = 0; k < 5; k++) {
+        const x = XS + 4 + k * 13.5 + rnd() * 2;
+        if (x < px0 - 1) acUnit(front, x, y + 0.2);
+      }
     }
-    B.box(M.plaster, XS, XJ, 2 * F + 1.08 + 6.32, Y_FRONT + 1.1, -0.3, 0); // parapet over the top band
-    B.box(M.plasterGrey, XS - 0.05, XJ, Y_FRONT + 1.1, Y_FRONT + 1.18, -0.36, 0.06);
-    stain(front, XS, XJ, Y_FRONT + 1.1, 1.3);
+    B.box(M.plaster, XS, px0, 2 * F + 1.08 + 6.32, Y_FRONT + 1.1, -0.3, 0);
+    B.box(M.plasterGrey, XS - 0.05, px0, Y_FRONT + 1.1, Y_FRONT + 1.18, -0.36, 0.06);
+    stain(front, XS, px0, Y_FRONT + 1.1, 1.3);
     solid(XS, px0, yCeil, Y_FRONT, ZM, 0);
+    const entryTop = Y_REAR;
+    for (const [a, b] of [[px0 + 0.6, PX - 1], [PX + 1, px1 - 0.6]]) {
+      curtain(front, { s0: a, s1: b, y0: yE + 1.48, y1: entryTop - 0.6, pw: 1.25, ph: 1.23, o: -0.12 });
+    }
+    for (const [a, b] of [[px0, px0 + 0.6], [PX - 1, PX + 1], [px1 - 0.6, px1]]) B.box(M.plaster, a, b, yE + 1.48, entryTop, -0.3, 0.08);
+    B.box(M.plaster, px0, px1, entryTop - 0.6, entryTop + 0.65, -0.35, 0.12);
+    B.box(M.plasterGrey, px0 - 0.1, px1, entryTop + 0.65, entryTop + 0.78, -0.4, 0.2);
+    B.box(M.roofSlab, px0, px1, entryTop - 0.25, entryTop, ZM, 0, "-y");
+    B.box(M.plaster, px0, px0 + 0.3, Y_FRONT, entryTop, ZM, 0);
+    solid(px0, px1, PORCH.height + 0.3, entryTop, ZM, 0);
 
     // ---- roof terraces of the front bar ----
-    B.box(M.roofSlab, XS, XJ, Y_FRONT - 0.25, Y_FRONT, ZM, -0.3, "-y");
+    B.box(M.roofSlab, XS, px0, Y_FRONT - 0.25, Y_FRONT, ZM, -0.3, "-y");
     B.box(offset(M.turf), XS + 0.5, -10, Y_FRONT, Y_FRONT + 0.03, ZM + 0.4, -0.8, "-y"); // the green terrace
     B.box(M.plaster, XS, XS + 0.22, Y_FRONT, Y_FRONT + 1.1, ZM, 0, "-y");
     B.box(M.plasterGrey, XS - 0.05, XS + 0.27, Y_FRONT + 1.1, Y_FRONT + 1.18, ZM, 0.05);
     // steel pergolas over the northern terraces (the gridded roofs in the satellite view)
-    for (const [a, b] of [[-7, 4], [7, 20]]) {
+    for (const [a, b] of [[-7, px0 - 1]]) {
       for (const x of [a, b]) for (const z of [ZM + 0.8, -1.2]) B.box(M.frameWhite, x - 0.06, x + 0.06, Y_FRONT, Y_FRONT + 2.7, z - 0.06, z + 0.06);
       B.box(M.frameWhite, a, b, Y_FRONT + 2.7, Y_FRONT + 2.82, ZM + 0.74, ZM + 0.86);
       B.box(M.frameWhite, a, b, Y_FRONT + 2.7, Y_FRONT + 2.82, -1.26, -1.14);
@@ -729,34 +759,37 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     solid(px0, px1, -0.3, floor, -depth, 3.0);
     solid(px0, px1, -0.3, 0.3, 3.0, 3.4);
     solid(px0, px1, -0.3, 0.15, 3.4, 3.8);
-    // walls of white tiles with round dimples
-    const dimple = picture(256, 256, (g, w, h) => {
-      g.fillStyle = "#ebe8e1";
+    // Rectangular lattice recesses are visible beside the entrance at 27 s. This is a
+    // procedural surface, not copied photography; the existing solid wall keeps its collision.
+    const lattice = picture(256, 256, (g, w, h) => {
+      g.fillStyle = "#dfded4";
       g.fillRect(0, 0, w, h);
-      g.strokeStyle = "#c9c5bc";
-      g.lineWidth = 3;
-      g.strokeRect(0, 0, w, h);
-      for (let y = 0; y < 2; y++)
-        for (let x = 0; x < 2; x++) {
-          const grad = g.createRadialGradient(x * 128 + 58, y * 128 + 58, 4, x * 128 + 64, y * 128 + 64, 44);
-          grad.addColorStop(0, "#bdb9b0");
-          grad.addColorStop(0.8, "#e2dfd7");
-          grad.addColorStop(1, "#f5f2eb");
-          g.fillStyle = grad;
-          g.beginPath();
-          g.arc(x * 128 + 64, y * 128 + 64, 40, 0, 7);
-          g.fill();
+      for (let y = 0; y < h; y += 32)
+        for (let x = 0; x < w; x += 64) {
+          g.fillStyle = "#969b96";
+          g.fillRect(x + 8, y + 6, 48, 22);
+          g.fillStyle = "#404e4d";
+          g.fillRect(x + 10, y + 6, 44, 16);
+          g.fillStyle = "#f0eee3";
+          g.fillRect(x + 8, y + 26, 48, 3);
         }
     });
-    dimple.wrapS = dimple.wrapT = THREE.RepeatWrapping;
-    dimple.repeat.set(1 / 1.2, 1 / 1.2);
-    const dimpleMat = new THREE.MeshStandardMaterial({ map: dimple, roughness: 0.55 });
+    lattice.wrapS = lattice.wrapT = THREE.RepeatWrapping;
+    lattice.repeat.set(1 / 1.2, 1 / 1.2);
+    const latticeMat = new THREE.MeshStandardMaterial({ map: lattice, bumpMap: lattice, bumpScale: 0.025, roughness: 0.8 });
     const lowH = 4.2;
-    B.box(dimpleMat, px0, px1, floor, floor + lowH, -depth, -depth + 0.4);
+    B.box(latticeMat, px0, px1, floor, floor + lowH, -depth, -depth + 0.4);
     solid(px0, px1, 0, height, -depth - 0.2, -depth + 0.4);
     for (const x of [px0, px1 - 0.4]) {
-      B.box(dimpleMat, x, x + 0.4, floor, height, -depth, 0);
+      B.box(latticeMat, x, x + 0.4, floor, height, -depth, 0);
       solid(x, x + 0.4, 0, height, -depth, 0);
+    }
+    // Tall lattice-faced strips flank the porch; their width follows the existing portico.
+    for (const [a, b] of [[px0 - 1.1, px0], [px1, px1 + 1.1]]) {
+      B.box(latticeMat, a, b, floor, height + 1.4, 0.08, 0.28);
+      B.box(M.plaster, a - 0.1, a, floor, height + 1.4, 0, 0.35);
+      B.box(M.plaster, b, b + 0.1, floor, height + 1.4, 0, 0.35);
+      solid(a - 0.1, b + 0.1, 0, height + 1.4, 0, 0.35);
     }
     // glass doors: four leaves with steel pulls
     const dz = -depth + 0.4;
@@ -802,11 +835,11 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       B.box(M.black, PX + x - 1.75, PX + x + 1.75, height - topH + 0.1, height - 0.1, -depth + 0.4, -depth + 0.47);
       board(screenTex, 3.3, topH - 0.4, PX + x, height - topH / 2, -depth + 0.48, 0, { emissive: 0.9 });
     }
-    // ceiling of dark red slats, white beams
+    // ceiling of dark grey slats, white beams
     const slats = picture(64, 64, (g, w, h) => {
-      g.fillStyle = "#2a100c";
+      g.fillStyle = "#1c1f21";
       g.fillRect(0, 0, w, h);
-      g.fillStyle = "#74281c";
+      g.fillStyle = "#3b4144";
       for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 10, h);
     });
     slats.wrapS = slats.wrapT = THREE.RepeatWrapping;
@@ -868,7 +901,8 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
   const stripEnd = 50;
   {
     const paver = offset(M.paver, 4);
-    B.quad(paver, [[-stripEnd, 0.035, FENCE_Z + 0.3], [stripEnd, 0.035, FENCE_Z + 0.3], [stripEnd, 0.035, 0], [-stripEnd, 0.035, 0]], [[-stripEnd, FENCE_Z], [stripEnd, FENCE_Z], [stripEnd, 0], [-stripEnd, 0]], [0, 1, 0]);
+    const pavementEdge = FENCE_Z + 2;
+    B.quad(paver, [[-stripEnd, 0.035, pavementEdge], [stripEnd, 0.035, pavementEdge], [stripEnd, 0.035, 0], [-stripEnd, 0.035, 0]], [[-stripEnd, pavementEdge], [stripEnd, pavementEdge], [stripEnd, 0], [-stripEnd, 0]], [0, 1, 0]);
     const apron = offset(M.concrete, 4);
     for (const [x0, x1, z0, z1] of [[-stripEnd, stripEnd, ZB - 6, ZB], [-stripEnd, XS, ZB, 0], [XN, stripEnd, ZB, 0]]) B.quad(apron, [[x0, 0.03, z1], [x1, 0.03, z1], [x1, 0.03, z0], [x0, 0.03, z0]], [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], [0, 1, 0]);
     // raised planting beds behind the railing
@@ -904,9 +938,32 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       if (b - a < 0.3) continue;
       B.box(M.brickTile, a, b, 0, 0.55, FENCE_Z - 0.12, FENCE_Z + 0.12);
       B.box(M.granite, a, b, 0.55, 0.61, FENCE_Z - 0.15, FENCE_Z + 0.15);
-      for (const y of [0.75, 2.1]) B.box(M.steelBlue, a, b, y, y + 0.045, FENCE_Z - 0.02, FENCE_Z + 0.02);
+      for (const y of [0.75, 1.35, 2.1]) B.box(M.steelBlue, a, b, y, y + 0.045, FENCE_Z - 0.02, FENCE_Z + 0.02);
       for (let x = a + 0.06; x < b; x += 0.115) B.box(M.steelBlue, x - 0.008, x + 0.008, 0.61, 2.25, FENCE_Z - 0.008, FENCE_Z + 0.008);
+      // Open diamond tips recur along the blue grille in the settled entrance view.
+      for (let x = a + 0.55; x < b - 0.2; x += 1.4) {
+        const tips = [[x, 2.22], [x - 0.1, 2.4], [x, 2.58], [x + 0.1, 2.4]];
+        for (let j = 0; j < tips.length; j++) {
+          const p = tips[j], q = tips[(j + 1) % tips.length];
+          const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+          const matrix = new THREE.Matrix4().makeRotationZ(-Math.atan2(q[0] - p[0], q[1] - p[1]));
+          matrix.setPosition((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, FENCE_Z);
+          B.obox(M.steelBlue, matrix, 0.022, length, 0.022);
+        }
+      }
       solid(a, b, 0, 2.25, FENCE_Z - 0.12, FENCE_Z + 0.12);
+    }
+    // The white pedestrian railing is outside the blue campus boundary (27 s). Keep a
+    // generous opening at the main gate and stop before the existing motorcycle parking.
+    for (const [a, b] of [[-42, PX - 8], [PX + 8, 31]]) {
+      const z = pavementEdge - 0.12;
+      B.box(M.concrete, a, b, 0, 0.14, z - 0.13, z + 0.13);
+      for (const y of [0.25, 1.05]) B.box(M.railWhite, a, b, y, y + 0.045, z - 0.025, z + 0.025);
+      for (let x = a + 0.12; x < b; x += 0.35) B.box(M.railWhite, x - 0.018, x + 0.018, 0.14, 1.08, z - 0.018, z + 0.018);
+      for (let x = a; x <= b; x += 2.5) {
+        B.box(M.railWhite, x - 0.035, x + 0.035, 0.14, 1.2, z - 0.035, z + 0.035);
+      }
+      solid(a, b, 0, 1.08, z - 0.07, z + 0.07);
     }
     // main gate: two sheet-and-grille leaves standing open inward; side gate shut
     const leaf = (hx, hz, yaw, w) => {

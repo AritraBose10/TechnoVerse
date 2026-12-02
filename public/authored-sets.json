@@ -5,5 +5,19 @@
     "anchor": "mid of the TIU street frame (world.js passes mid and phi)",
     "radius": 160,
     "note": "One hand-authored set: its props use street-frame local coordinates inside one group. Allowed by streaming constraint 1 because it is declared here as one unit with an anchor and radius."
+  },
+  {
+    "file": "tiu.js",
+    "unit": "Techno India University exterior",
+    "anchor": "midpoint of the east-facing TIU footprint edge in campus.json; world.js supplies mid and phi",
+    "radius": 80,
+    "note": "One authored group in the existing street frame. Exterior details use local metres; the anchor and orientation remain derived from the mapped building. Evidence: data/world/tiu-exterior-survey.json."
+  },
+  {
+    "file": "tiu-street.js",
+    "unit": "TIU video street surroundings",
+    "anchor": "Same mapped TIU edge midpoint and orientation as tiu.js; local positions in tiu-street.json",
+    "radius": 160,
+    "note": "ATM, boundary extension, stalls, median, signs and parked motorcycles. Meshes enter the static chunk merge; colliders use deferred world cells. Data and evidence distinguish visual observations from estimated placement."
   }
 ]

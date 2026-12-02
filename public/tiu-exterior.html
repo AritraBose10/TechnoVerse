@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TIU exterior review</title>
+  <style>
+    body { margin: 0; background: #dbe3e5; color: #172f39; font: 14px system-ui, sans-serif; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    header { position: absolute; top: 20px; left: 20px; max-width: 430px; padding: 16px 20px; background: #fffef3ed; border-radius: 12px; }
+    h1 { margin: 0 0 6px; font-size: 21px; }
+    p { margin: 6px 0 12px; line-height: 1.45; }
+    button, a { font: inherit; color: inherit; }
+    button { cursor: pointer; padding: 7px 12px; border: 1px solid #889ba0; border-radius: 6px; background: white; }
+    button[aria-pressed="true"] { color: white; background: #234a58; }
+    #status { margin-top: 10px; font-size: 12px; }
+    @media (max-width: 600px) { header { top: 10px; left: 10px; right: 10px; padding: 12px; } }
+  </style>
+  <script type="importmap">{ "imports": { "three": "/vendor/three.module.js" } }</script>
+</head>
+<body>
+  <header>
+    <h1>Techno India University</h1>
+    <p>Exterior study from January 2026 street views. Dimensions remain estimates; hidden elevations retain the earlier model.</p>
+    <nav aria-label="Building views">
+      <button data-view="entrance" aria-pressed="true">Entrance</button>
+      <button data-view="tower" aria-pressed="false">Glass tower</button>
+      <button data-view="frontage" aria-pressed="false">Full frontage</button>
+    </nav>
+    <div id="status" role="status">Building the exterior…</div>
+    <p><a href="/">Open the campus</a></p>
+  </header>
+  <script type="module">
+    import * as THREE from "three";
+    import RAPIER from "/vendor/rapier.es.js";
+    import { buildTIU } from "/tiu.js";
+
+    await RAPIER.init();
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.append(renderer.domElement);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#d5e1e6");
+    scene.add(new THREE.HemisphereLight("#dcecff", "#b8afa1", 2.3));
+    const sun = new THREE.DirectionalLight("#fff2da", 3);
+    sun.position.set(-40, 65, 45);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -85, right: 85, top: 85, bottom: -85, near: 1, far: 200 });
+    sun.shadow.normalBias = 0.035;
+    scene.add(sun);
+    // A generated sky supplies reflection colour without embedding source photography.
+    const sky = document.createElement("canvas");
+    sky.width = 512; sky.height = 256;
+    const ctx = sky.getContext("2d");
+    const gradient = ctx.createLinearGradient(0, 0, 0, 256);
+    gradient.addColorStop(0, "#669bc6");
+    gradient.addColorStop(0.48, "#e7eef1");
+    gradient.addColorStop(0.52, "#a3a798");
+    gradient.addColorStop(1, "#696a60");
+    ctx.fillStyle = gradient; ctx.fillRect(0, 0, 512, 256);
+    const skyTexture = new THREE.CanvasTexture(sky);
+    skyTexture.colorSpace = THREE.SRGBColorSpace;
+    skyTexture.mapping = THREE.EquirectangularReflectionMapping;
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromEquirectangular(skyTexture).texture;
+    skyTexture.dispose(); pmrem.dispose();
+
+    const params = new URLSearchParams(location.search);
+    const mid = [Number(params.get("x") || 0), Number(params.get("z") || 0)];
+    const phi = Number(params.get("rot") || 0);
+    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    const model = buildTIU({ RAPIER, world, scene, renderer, mid, phi, places: [] });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(240, 180), new THREE.MeshStandardMaterial({ color: "#bdbbb2", roughness: 1 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(mid[0], -0.02, mid[1]);
+    floor.receiveShadow = true;
+    scene.add(floor);
+    const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 350);
+    const views = {
+      entrance: [8, 2.5, 31, 12, 10, 0],
+      tower: [65, 5, 27, 32, 16, -5],
+      frontage: [10, 18, 107, 0, 14, -4],
+    };
+    const point = (x, y, z) => new THREE.Vector3(mid[0] + x * Math.cos(phi) + z * Math.sin(phi), y, mid[1] - x * Math.sin(phi) + z * Math.cos(phi));
+    function render() { renderer.render(scene, camera); }
+    function show(name) {
+      const v = views[name];
+      camera.position.copy(point(...v.slice(0, 3)));
+      camera.lookAt(point(...v.slice(3)));
+      for (const button of document.querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.view === name));
+      render();
+      document.querySelector("#status").textContent = "Production building model · reference study";
+    }
+    for (const button of document.querySelectorAll("button")) button.addEventListener("click", () => show(button.dataset.view));
+    addEventListener("resize", () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight); render();
+    });
+    world.step();
+    show("entrance");
+    window.__exterior = { model, world, RAPIER, renderer, scene, camera, show, point, render };
+  </script>
+</body>
+</html>

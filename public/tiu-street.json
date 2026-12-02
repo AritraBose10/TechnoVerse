@@ -1,0 +1,610 @@
+{
+  "version": 1,
+  "anchor": "osm:way/134101262",
+  "frame": "Existing TIU street frame; metres, +x toward the north junction, +z toward the road",
+  "placementStatus": "estimated",
+  "source": "20261201-1903-18.3906424.mp4; January 2026 Street View",
+  "campusTrees": [
+    {
+      "x": 93,
+      "z": 8,
+      "kind": "neem",
+      "scale": 1.3
+    },
+    {
+      "x": -35,
+      "z": 3,
+      "kind": "palm",
+      "scale": 1.5
+    },
+    {
+      "x": -24,
+      "z": 3,
+      "kind": "palm",
+      "scale": 1.72
+    },
+    {
+      "x": -13,
+      "z": 3,
+      "kind": "palm",
+      "scale": 1.65
+    },
+    {
+      "x": -4,
+      "z": 3,
+      "kind": "palm",
+      "scale": 1.8
+    },
+    {
+      "x": 1,
+      "z": 2,
+      "kind": "palm",
+      "scale": 1.65
+    },
+    {
+      "x": 22.8,
+      "z": 2.8,
+      "kind": "palm",
+      "scale": 1.72
+    },
+    {
+      "x": 29,
+      "z": 3,
+      "kind": "palm",
+      "scale": 1.88
+    },
+    {
+      "x": 43,
+      "z": 2.4,
+      "kind": "rain",
+      "scale": 0.95
+    },
+    {
+      "x": 63,
+      "z": -1,
+      "kind": "palm",
+      "scale": 1.8
+    },
+    {
+      "x": 76,
+      "z": -2,
+      "kind": "rain",
+      "scale": 1.1
+    },
+    {
+      "x": 91,
+      "z": -3,
+      "kind": "neem",
+      "scale": 1.05
+    },
+    {
+      "x": 108,
+      "z": -2,
+      "kind": "rain",
+      "scale": 1.15
+    },
+    {
+      "x": 6,
+      "z": 3.2,
+      "kind": "palm",
+      "scale": 1.7
+    },
+    {
+      "x": 17,
+      "z": 3.2,
+      "kind": "palm",
+      "scale": 1.7
+    },
+    {
+      "x": 26,
+      "z": 3.2,
+      "kind": "palm",
+      "scale": 1.7
+    }
+  ],
+  "items": [
+    {
+      "id": "pnb-atm",
+      "kind": "atm",
+      "x": -40,
+      "z": 9.4,
+      "width": 3.4,
+      "depth": 3,
+      "height": 3.3,
+      "seconds": [
+        2
+      ],
+      "status": "estimated",
+      "note": "Captain (2026-12-02): south of the tower. Position from his Street View pano (22.5753251, 88.4283888, yaw 291-330): camera at local x -42, z 14, ATM about 10-14 m ahead on bearing ~300-310 deg, so x ~-40; z set to 9.4 so the kiosk stands on the pavement in front of the fence, as in the frame. Accurate to a few metres."
+    },
+    {
+      "id": "north-boundary",
+      "kind": "fence",
+      "x0": 54,
+      "x1": 100,
+      "z": 2,
+      "gaps": [
+        [
+          55,
+          63
+        ]
+      ],
+      "portraits": true,
+      "seconds": [
+        50,
+        57
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "north-hoarding-wall",
+      "kind": "hoardwall",
+      "x0": 100,
+      "x1": 119,
+      "z": 2,
+      "height": 2.7,
+      "seconds": [
+        57,
+        60
+      ],
+      "status": "observed",
+      "note": "Solid blue corrugated sheet wall past the portrait fence, trees behind (new full recording, 54-60 s)."
+    },
+    {
+      "id": "north-gate",
+      "kind": "gate",
+      "x": 59,
+      "z": 2,
+      "width": 8,
+      "seconds": [
+        50
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "stall-a",
+      "kind": "stall",
+      "x": 78,
+      "z": 6.7,
+      "width": 5.5,
+      "depth": 3.4,
+      "roof": "tin",
+      "goods": "bottles",
+      "seconds": [
+        65,
+        75
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "stall-b",
+      "kind": "stall",
+      "x": 84,
+      "z": 6.7,
+      "width": 5.8,
+      "depth": 3.6,
+      "roof": "green",
+      "goods": "fruit",
+      "seconds": [
+        65,
+        75
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "stall-c",
+      "kind": "stall",
+      "x": 90,
+      "z": 6.7,
+      "width": 5.8,
+      "depth": 3.8,
+      "roof": "tin",
+      "goods": "bottles",
+      "seconds": [
+        65,
+        75
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "stall-d",
+      "kind": "stall",
+      "x": 96,
+      "z": 6.7,
+      "width": 5.8,
+      "depth": 3.7,
+      "roof": "green",
+      "goods": "snacks",
+      "seconds": [
+        65,
+        75
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "stall-e",
+      "kind": "stall",
+      "x": 102,
+      "z": 6.7,
+      "width": 5.8,
+      "depth": 3.6,
+      "roof": "tin",
+      "goods": "fruit",
+      "seconds": [
+        65,
+        75
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "stall-f",
+      "kind": "stall",
+      "x": 108,
+      "z": 6.7,
+      "width": 5.8,
+      "depth": 3.3,
+      "roof": "green",
+      "goods": "snacks",
+      "seconds": [
+        75
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "stall-railing",
+      "kind": "railing",
+      "x0": 74.8,
+      "x1": 112,
+      "z": 8.25,
+      "gaps": [
+        [
+          82.4,
+          83.7
+        ],
+        [
+          100.6,
+          101.9
+        ]
+      ],
+      "seconds": [
+        65,
+        75
+      ],
+      "status": "observed",
+      "frames": true
+    },
+    {
+      "id": "north-median",
+      "kind": "median",
+      "x0": 51,
+      "x1": 118,
+      "z": 17.6,
+      "seconds": [
+        75,
+        82,
+        88
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "school-board",
+      "kind": "board",
+      "x": 124,
+      "z": 8.3,
+      "y": 4.3,
+      "text": "IEM PUBLIC SCHOOL",
+      "seconds": [
+        75,
+        88
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "junction-barricade",
+      "kind": "barricade",
+      "x": 120,
+      "z": 17.6,
+      "seconds": [
+        82,
+        88
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "entrance-bunting",
+      "kind": "bunting",
+      "from": [
+        -17,
+        9,
+        2
+      ],
+      "to": [
+        44,
+        10,
+        16
+      ],
+      "seconds": [
+        2,
+        12
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "motorcycle-row",
+      "kind": "parking",
+      "x0": -8,
+      "x1": 34,
+      "z": 9.1,
+      "count": 30,
+      "seconds": [
+        12,
+        27,
+        40
+      ],
+      "status": "observed",
+      "gap": [
+        8,
+        16
+      ]
+    },
+    {
+      "id": "hoarding-1",
+      "kind": "banner",
+      "x": -26,
+      "z": 6.72,
+      "width": 1.9,
+      "height": 3.2,
+      "color": "orange",
+      "seconds": [
+        27,
+        40
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "hoarding-2",
+      "kind": "banner",
+      "x": -16,
+      "z": 6.72,
+      "width": 1.9,
+      "height": 3.2,
+      "color": "orange",
+      "seconds": [
+        27,
+        40
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "hoarding-3",
+      "kind": "banner",
+      "x": -5,
+      "z": 6.72,
+      "width": 1.9,
+      "height": 3.2,
+      "color": "blue",
+      "seconds": [
+        27,
+        40
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "hoarding-4",
+      "kind": "banner",
+      "x": 3.2,
+      "z": 6.72,
+      "width": 1.9,
+      "height": 3.2,
+      "color": "orange",
+      "seconds": [
+        27,
+        40
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "hoarding-5",
+      "kind": "banner",
+      "x": 24.5,
+      "z": 6.72,
+      "width": 1.9,
+      "height": 3.2,
+      "color": "orange",
+      "seconds": [
+        27,
+        40
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "hoarding-6",
+      "kind": "banner",
+      "x": 34,
+      "z": 6.72,
+      "width": 1.9,
+      "height": 3.2,
+      "color": "blue",
+      "seconds": [
+        27,
+        40
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "entrance-signal-pole",
+      "kind": "pole",
+      "x": 5,
+      "z": 10.3,
+      "height": 7.5,
+      "color": "orange",
+      "signal": true,
+      "seconds": [
+        27,
+        40
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "sticker-pole",
+      "kind": "pole",
+      "x": 116.5,
+      "z": 20.2,
+      "height": 7,
+      "color": "grey",
+      "stickers": true,
+      "seconds": [
+        82,
+        88
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "checker-shop",
+      "kind": "checkershop",
+      "x": 122.1,
+      "z0": -2.6,
+      "z1": 5.9,
+      "seconds": [
+        82,
+        88
+      ],
+      "status": "observed",
+      "note": "Blue/white checkered shopfront on the small mapped building ov348 (x 122-125); facing assumed toward the junction."
+    },
+    {
+      "id": "median-block",
+      "kind": "block",
+      "x": 123.5,
+      "z": 19.6,
+      "width": 2.6,
+      "depth": 1.4,
+      "height": 0.9,
+      "seconds": [
+        82
+      ],
+      "status": "observed"
+    },
+    {
+      "id": "group-board",
+      "kind": "photoboard",
+      "texture": "/textures/tiu/board-group.jpg",
+      "x": 17.8,
+      "z": 4.9,
+      "y": 1.1,
+      "width": 2.6,
+      "height": 1.43,
+      "seconds": [
+        40
+      ],
+      "status": "observed"
+    }
+  ],
+  "views": [
+    {
+      "id": "start",
+      "label": "ATM and curved tower",
+      "seconds": 2,
+      "camera": [
+        40,
+        1.7,
+        19
+      ],
+      "target": [
+        32,
+        10,
+        -4
+      ]
+    },
+    {
+      "id": "approach",
+      "label": "Campus approach",
+      "seconds": 12,
+      "camera": [
+        35,
+        2.5,
+        17
+      ],
+      "target": [
+        5,
+        9,
+        0
+      ]
+    },
+    {
+      "id": "entrance",
+      "label": "Main entrance",
+      "seconds": 27,
+      "camera": [
+        13,
+        2.1,
+        17
+      ],
+      "target": [
+        14,
+        7.5,
+        0
+      ]
+    },
+    {
+      "id": "gate",
+      "label": "Side gate and high-rise",
+      "seconds": 50,
+      "camera": [
+        38,
+        1.8,
+        12
+      ],
+      "target": [
+        66,
+        13,
+        -16
+      ]
+    },
+    {
+      "id": "stalls",
+      "label": "Stall row",
+      "seconds": 75,
+      "camera": [
+        93,
+        2.5,
+        14
+      ],
+      "target": [
+        104,
+        3,
+        5
+      ]
+    },
+    {
+      "id": "junction",
+      "label": "Street Number 2 junction",
+      "seconds": 82,
+      "camera": [
+        115,
+        3,
+        16
+      ],
+      "target": [
+        148,
+        3,
+        13
+      ]
+    },
+    {
+      "id": "reverse",
+      "label": "Opposite pavement",
+      "seconds": 88,
+      "camera": [
+        115,
+        3,
+        16
+      ],
+      "target": [
+        120,
+        3,
+        38
+      ]
+    }
+  ]
+}

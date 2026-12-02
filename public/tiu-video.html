@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TIU · recorded street route</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #142630; color: #f1f4ed; font: 14px system-ui, sans-serif; }
+  header { min-height: 115px; padding: 14px 20px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { margin: 0 0 10px; color: #c4d0d5; }
+  nav { display: flex; flex-wrap: wrap; gap: 7px; }
+  button, a { font: inherit; }
+  button { background: #294452; color: inherit; border: 1px solid #69818c; border-radius: 6px; padding: 7px 10px; cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  button[aria-pressed="true"] { background: #d3ad41; color: #162a32; }
+  iframe { display: block; width: 100%; height: calc(100vh - 150px); border: 0; }
+  #status { margin-top: 9px; font-size: 12px; }
+</style>
+<header>
+  <h1>Techno India · the recorded street</h1>
+  <p>Enter the campus below, then follow the camera stops. Times refer to your video; positions and dimensions are estimates.</p>
+  <nav aria-label="Views from the video"></nav>
+  <div id="status" role="status">Loading the campus…</div>
+</header>
+<iframe title="Walkable TechnoVerse campus" src="/?q=low"></iframe>
+<script type="module">
+  const { views } = await (await fetch("/tiu-street.json")).json();
+  const frame = document.querySelector("iframe"), status = document.querySelector("#status");
+  const buttons = [];
+  function select(view, button) {
+    const t = frame.contentWindow.__tiu;
+    if (!t?.me) return;
+    const [x, z] = t.local(view.camera[0], view.camera[2]);
+    const [tx, tz] = t.local(view.target[0], view.target[2]);
+    t.cam(x, view.camera[1], z, tx, view.target[1], tz);
+    for (const b of buttons) b.setAttribute("aria-pressed", String(b === button));
+    status.textContent = `${view.label} · source ${view.seconds} s · inspect against the recording`;
+  }
+  for (const view of views) {
+    const button = document.createElement("button");
+    button.textContent = `${view.seconds}s · ${view.label}`;
+    button.disabled = true;
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", () => select(view, button));
+    document.querySelector("nav").append(button); buttons.push(button);
+  }
+  const walk = document.createElement("button");
+  walk.textContent = "Walk freely"; walk.disabled = true;
+  walk.addEventListener("click", () => {
+    frame.contentWindow.__tiu.cam();
+    for (const button of buttons) button.setAttribute("aria-pressed", "false");
+    status.textContent = "Free camera restored · click inside the campus to move";
+    frame.focus();
+  });
+  document.querySelector("nav").append(walk);
+  const timer = setInterval(() => {
+    if (!frame.contentWindow.__tiu?.me) return;
+    buttons.forEach((button) => { button.disabled = false; }); walk.disabled = false;
+    status.textContent = "Choose a timestamp to inspect that part of the reconstructed street.";
+    clearInterval(timer);
+  }, 500);
+</script>
+</html>

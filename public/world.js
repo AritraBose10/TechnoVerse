@@ -9,6 +9,7 @@ import { makeTrees } from "/trees.js";
 import { addInstanceCull } from "/instcull.js";
 import { distSegRect } from "/streamer.js";
 import { buildTIU } from "/tiu.js";
+import { buildTIUStreet } from "/tiu-street.js";
 import { buildOpposite } from "/opposite.js";
 import { buildStreetLayer } from "/streetlife.js";
 import { heritageLamps, streetLights } from "/street.js";
@@ -110,7 +111,7 @@ function polyIndex(polys, cell = 32) {
 const bb = (pts) => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } return [x0, z0, x1, z1]; };
 const yawQuat = (a) => ({ x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) });
 
-export function buildWorld({ RAPIER, scene, world, renderer, campus, makeLabel, landmarkModels = new Map(), streetData = null }) {
+export function buildWorld({ RAPIER, scene, world, renderer, campus, makeLabel, landmarkModels = new Map(), streetData = null, tiuStreet = null }) {
   // The map's extent (metres from the university pin) comes from campus.json: a box around the Sector V boundary
   // polygon (tools/sector-v-boundary.json). Without `meta` it is the old 615 m square.
   const WB = campus.meta?.bounds || { xMin: -WORLD_HALF, xMax: WORLD_HALF, zMin: -WORLD_HALF, zMax: WORLD_HALF };
@@ -676,6 +677,7 @@ export function buildWorld({ RAPIER, scene, world, renderer, campus, makeLabel, 
   const FENCE_Z = tiuModel.fenceZ;
   const stripEnd = tiuModel.stripEnd;
   const beds = tiuModel.beds;
+  if (tiuStreet) buildTIUStreet({ scene, data: tiuStreet, mid, phi, materials: tiuModel.materials, deferBox, deferCylinder });
 
   // ---------- raised painted kerb along both sides of the main roads ----------
   // Granite-style kerbstones, 2.4 m each, half black and half white, 14 cm high at the outer edge of the pavement strip
@@ -1135,11 +1137,18 @@ export function buildWorld({ RAPIER, scene, world, renderer, campus, makeLabel, 
         shrub(wx, wz, 0.4, rand() < 0.6);
       }
     }
-    for (let x = x0 + 3; x < x1 - 2; x += 7.5) {
+    if (!tiuStreet) for (let x = x0 + 3; x < x1 - 2; x += 7.5) {
       const [wx, wz] = local(x, 3);
       if (rand() < 0.5) palm(wx, wz, 0.4, false);
       else broadleaf(wx, wz, 0.4, rand() < 0.5, false);
     }
+  }
+  // The video shows a palm avenue at the entrance and broad crowns above the north stalls.
+  // Locations remain estimates in data, while the entire set follows the mapped TIU anchor.
+  for (const tree of tiuStreet?.campusTrees || []) {
+    const [x, z] = local(tree.x, tree.z);
+    const h = forest.add(tree.kind, x, 0, z, { scale: tree.scale, yaw: tree.x * 0.2, variant: Math.abs(Math.round(tree.x)) % 2 });
+    deferCylinder(Math.min(h, 3) / 2, 0.25, x, Math.min(h, 3) / 2, z);
   }
   forest.finish();
 
