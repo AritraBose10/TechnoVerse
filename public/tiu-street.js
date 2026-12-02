@@ -120,10 +120,19 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
       // side faces carry a plain strip rhythm and the rear is blank (not observed).
       const { x0:a, x1:b, z0:c, z1:d, height:h } = item, floors = Math.round(h / 4), fh = h / floors, bays = 6, bw = (b - a) / bays;
       B.box(M.concrete, a, b, 0, h, c, d);
+      if (item.texture) {
+        // Rectified crop of the owner's Street View screenshot (wires/watermark painted out); one shared material.
+        if (!photoMats[item.texture]) {
+          const tex = new THREE.TextureLoader().load(item.texture);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          photoMats[item.texture] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 });
+        }
+        B.quad(photoMats[item.texture], [[a, 0, d + 0.02], [b, 0, d + 0.02], [b, h, d + 0.02], [a, h, d + 0.02]], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 0, 1]);
+      }
       for (let f = 1; f < floors; f++) {
         const y = f * fh;
-        B.box(tin, a, b, y - 0.1, y + 0.1, c, d + 0.1);
-        for (let k = 0; k < bays; k++) {
+        if (!item.texture) B.box(tin, a, b, y - 0.1, y + 0.1, c, d + 0.1);
+        for (let k = 0; k < bays && !item.texture; k++) {
           const x = a + k * bw;
           B.box(blue, x + bw * 0.14, x + bw * 0.14 + 1, y + 0.7, y + fh * 0.8, d + 0.01, d + 0.05);
           B.box(blue, x + bw * 0.14 + 1.25, x + bw * 0.14 + 2.25, y + 0.7, y + fh * 0.8, d + 0.01, d + 0.05);

@@ -1112,6 +1112,7 @@
       "id": "haldia-tower",
       "kind": "tower",
       "text": "HALDIA",
+      "texture": "/textures/tiu/haldia-face.jpg",
       "x0": -90,
       "x1": -62,
       "z0": -76.5,
