@@ -37,6 +37,15 @@ try {
     await page.screenshot({ path: `${out}/${label}-${view.id}.png` });
     report.views.push({ ...view, render: await page.evaluate(() => window.__tiu.renderInfo()) });
   }
+  if (process.argv.includes("--pdf")) {
+    // One capture per PDF page image, from the same Street View camera: pdf-NN.png, to compare with the PDF side by side.
+    const survey = JSON.parse(readFileSync("data/world/tiu-left-survey.json"));
+    for (const ref of survey.references.filter(r => r.camera && r.target)) {
+      await page.evaluate(v => { const t = window.__tiu; t.time("12:00"); const [x,z] = t.local(v.camera[0],v.camera[2]), [tx,tz] = t.local(v.target[0],v.target[2]); t.cam(x,v.camera[1],z,tx,v.target[1],tz); }, ref);
+      await page.waitForTimeout(1000);
+      await page.screenshot({ path: `${out}/pdf-${String(ref.reference).padStart(2,"0")}.png` });
+    }
+  }
   if (!baseline) {
     report.geometry = await page.evaluate(async () => {
       const THREE = await import("three"), { buildTIUStreet } = await import("/tiu-street.js"), { makeMaterials } = await import("/pbr.js");
