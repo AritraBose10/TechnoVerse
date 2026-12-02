@@ -728,6 +728,9 @@ async function buildKit(renderer) {
 }
 
 
+// one component of a vertex attribute; interleaved attributes (some avatars) have getX..getW but no getComponent
+const attrAt = (a, i, k) => (k === 0 ? a.getX(i) : k === 1 ? a.getY(i) : k === 2 ? a.getZ(i) : a.getW(i));
+
 /**
  * The TechnoVerse avatars (models/avatars/avatar_tiu.glb, avatar_sof.glb): one body with its polo, trousers,
  * shoes, hair and eyes as separate meshes, on the same Mixamo-named skeleton as the animations, with
@@ -745,7 +748,7 @@ function shiftByBones(mesh, boneRegex, metres, unitsPerMetre) {
     const w = new Float32Array(g.attributes.position.count);
     for (let i = 0; i < w.length; i++) {
       let t = 0;
-      for (let k = 0; k < 4; k++) if (wanted[si.getComponent(i, k)]) t += sw.getComponent(i, k);
+      for (let k = 0; k < 4; k++) if (wanted[attrAt(si, i, k)]) t += attrAt(sw, i, k);
       w[i] = Math.min(1, t);
     }
     g.setAttribute("aShift", new THREE.BufferAttribute(w, 1));
@@ -762,6 +765,114 @@ function shiftByBones(mesh, boneRegex, metres, unitsPerMetre) {
   m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ""}|shift`;
   m.needsUpdate = true;
 }
+/**
+ * The polo's torso carries fine ripples and two pinches at the waist that no texture causes (they show in flat colour
+ * too). Taubin smoothing (a relax, then a slight un-shrink, repeated) removes anything finer than a few centimetres without
+ * thinning the shape. Only the torso moves, in proportion to its skin weight on the hips and lower spine; the open edges
+ * (hem, sleeve openings, collar) stay where they are. Normals there are rebuilt from the new surface.
+ */
+function smoothTorso(mesh) {
+  const g = mesh.geometry, pos = g.attributes.position, nor = g.attributes.normal, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ix = g.index?.array;
+  if (!ix || !nor || !si || !sw || !mesh.skeleton || g.userData.smoothed !== undefined) return;
+  g.userData.smoothed = 0;
+  const torso = mesh.skeleton.bones.map((b) => /^(Hips|Spine|Spine1)$/.test(b.name.replace(/^mixamorig:?/, "")));
+  const n = pos.count, tris = ix.length / 3, ids = new Map(), slot = new Int32Array(n), rep = []; let ns = 0;
+  for (let i = 0; i < n; i++) { const k = Math.round(pos.getX(i) * 16384) + "," + Math.round(pos.getY(i) * 16384) + "," + Math.round(pos.getZ(i) * 16384);
+    let j = ids.get(k); if (j === undefined) { j = ns++; ids.set(k, j); rep.push(i); } slot[i] = j; }
+  const P = new Float32Array(ns * 3), w = new Float32Array(ns), cnt = new Float32Array(ns), nb = Array.from({ length: ns }, () => new Set()), edges = new Map();
+  for (let j = 0; j < ns; j++) { P[j * 3] = pos.getX(rep[j]); P[j * 3 + 1] = pos.getY(rep[j]); P[j * 3 + 2] = pos.getZ(rep[j]); }
+  for (let i = 0; i < n; i++) { let t = 0; for (let k = 0; k < 4; k++) if (torso[attrAt(si, i, k)]) t += attrAt(sw, i, k); w[slot[i]] += Math.min(1, t); cnt[slot[i]]++; }
+  for (let j = 0; j < ns; j++) w[j] /= cnt[j] || 1;
+  for (let t = 0; t < tris; t++) for (let k = 0; k < 3; k++) { const p = slot[ix[t * 3 + k]], q = slot[ix[t * 3 + (k + 1) % 3]], key = Math.min(p, q) * ns + Math.max(p, q);
+    nb[p].add(q); nb[q].add(p); edges.set(key, (edges.get(key) || 0) + 1); }
+  for (const [key, c] of edges) if (c === 1) { w[Math.floor(key / ns)] = 0; w[key % ns] = 0; } // an open edge: hold it
+  const pass = (f) => { const next = P.slice(); for (let j = 0; j < ns; j++) { if (w[j] <= 0 || !nb[j].size) continue; let x = 0, y = 0, z = 0;
+    for (const k of nb[j]) { x += P[k * 3]; y += P[k * 3 + 1]; z += P[k * 3 + 2]; } const c = nb[j].size;
+    next[j * 3] += f * w[j] * (x / c - P[j * 3]); next[j * 3 + 1] += f * w[j] * (y / c - P[j * 3 + 1]); next[j * 3 + 2] += f * w[j] * (z / c - P[j * 3 + 2]); } P.set(next); };
+  for (let it = 0; it < 45; it++) { pass(0.5); pass(-0.53); }
+  // a triangle that faces against the average of the triangles around it is wound inside out (the pinches at the waist had a cluster):
+  // swap two corners. Judged on the smoothed surface, where the pinch no longer makes the neighbours disagree.
+  const fn = new Float32Array(tris * 3), faceNormals = () => { for (let t = 0; t < tris; t++) { const a = slot[ix[t * 3]] * 3, b = slot[ix[t * 3 + 1]] * 3, c = slot[ix[t * 3 + 2]] * 3;
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z) || 1; fn[t * 3] = x / l; fn[t * 3 + 1] = y / l; fn[t * 3 + 2] = z / l; } };
+  const owner = new Map(); for (let t = 0; t < tris; t++) for (let k = 0; k < 3; k++) { const p = slot[ix[t * 3 + k]], q = slot[ix[t * 3 + (k + 1) % 3]], key = Math.min(p, q) * ns + Math.max(p, q); (owner.get(key) || owner.set(key, []).get(key)).push(t); }
+  let flipped = 0;
+  for (let pass = 0; pass < 4; pass++) { faceNormals(); const flip = [];
+    for (let t = 0; t < tris; t++) { if (w[slot[ix[t * 3]]] <= 0 && w[slot[ix[t * 3 + 1]]] <= 0 && w[slot[ix[t * 3 + 2]]] <= 0) continue; let x = 0, y = 0, z = 0;
+      for (let k = 0; k < 3; k++) { const p = slot[ix[t * 3 + k]], q = slot[ix[t * 3 + (k + 1) % 3]]; for (const o of owner.get(Math.min(p, q) * ns + Math.max(p, q))) if (o !== t) { x += fn[o * 3]; y += fn[o * 3 + 1]; z += fn[o * 3 + 2]; } }
+      if ((fn[t * 3] * x + fn[t * 3 + 1] * y + fn[t * 3 + 2] * z) / (Math.hypot(x, y, z) || 1) < -0.2) flip.push(t); }
+    for (const t of flip) { const b = ix[t * 3 + 1]; ix[t * 3 + 1] = ix[t * 3 + 2]; ix[t * 3 + 2] = b; flipped++; } }
+  if (flipped) g.index.needsUpdate = true;
+  faceNormals();
+  const N = new Float32Array(ns * 3); for (let t = 0; t < tris; t++) for (let k = 0; k < 3; k++) { const j = slot[ix[t * 3 + k]] * 3; N[j] += fn[t * 3]; N[j + 1] += fn[t * 3 + 1]; N[j + 2] += fn[t * 3 + 2]; }
+  let moved = 0;
+  for (let i = 0; i < n; i++) { const j = slot[i]; if (w[j] <= 0) continue; moved++;
+    pos.setXYZ(i, P[j * 3], P[j * 3 + 1], P[j * 3 + 2]);
+    const l = Math.hypot(N[j * 3], N[j * 3 + 1], N[j * 3 + 2]) || 1, a = Math.min(1, w[j] * 1.5); // blend the rebuilt normal in with the skin weight
+    const ox = nor.getX(i), oy = nor.getY(i), oz = nor.getZ(i), mx = ox + a * (N[j * 3] / l - ox), my = oy + a * (N[j * 3 + 1] / l - oy), mz = oz + a * (N[j * 3 + 2] / l - oz), m = Math.hypot(mx, my, mz) || 1;
+    nor.setXYZ(i, mx / m, my / m, mz / m); }
+  pos.needsUpdate = nor.needsUpdate = true;
+  g.userData.flipped = flipped;
+  g.userData.smoothed = moved;
+}
+
+/**
+ * Lets a garment hang off the body the way cloth does, instead of lying on it like paint. It is pushed out along
+ * a smoothed normal (a seam has two normals, one per side, and pushing each its own way would pull it open), by
+ * a distance set per bone: little at the chest and sleeves, more at the hips, and more again toward the hem.
+ * aLoose = (metres out, hem weight, phase); the hem weight and phase come from the garment's own _cloth weights.
+ */
+function easeGarment(mesh, unitsPerMetre, proud = 0, cloth = null) {
+  const g = mesh.geometry, pos = g.attributes.position, nor = g.attributes.normal, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, cl = g.attributes._cloth;
+  if (!mesh.isSkinnedMesh || !pos || !nor || !si || !sw || !mesh.skeleton || !unitsPerMetre) return;
+  if (!g.attributes.aLoose) {
+    const n = pos.count, ids = new Map(), sum = [], slot = new Uint32Array(n);
+    for (let i = 0; i < n; i++) { // one slot per position, so the two sides of a seam share a normal
+      const k = Math.round(pos.getX(i) * 16384) + "," + Math.round(pos.getY(i) * 16384) + "," + Math.round(pos.getZ(i) * 16384);
+      let j = ids.get(k); if (j === undefined) { j = sum.length / 3; ids.set(k, j); sum.push(0, 0, 0); }
+      slot[i] = j; sum[j * 3] += nor.getX(i); sum[j * 3 + 1] += nor.getY(i); sum[j * 3 + 2] += nor.getZ(i);
+    }
+    const smooth = new Float32Array(n * 3), loose = new Float32Array(n * 3);
+    const metres = mesh.skeleton.bones.map((b) => { const name = b.name.replace(/^mixamorig:?/, "");
+      return name === "Hips" ? 0.017 : /^Spine1?$/.test(name) ? 0.0095 : name === "Spine2" ? 0.007 : /^(Left|Right)(Shoulder|Arm)$/.test(name) ? 0.0045 : /^(Left|Right)ForeArm$/.test(name) ? 0.002 : 0; });
+    const ease = new Float32Array(sum.length / 3), cnt = new Float32Array(ease.length), adj = Array.from({ length: ease.length }, () => new Set());
+    for (let i = 0; i < n; i++) { let m = 0; for (let k = 0; k < 4; k++) m += attrAt(sw, i, k) * metres[attrAt(si, i, k)];
+      const hem = cl ? cl.getY(i) * cl.getY(i) : 0; ease[slot[i]] += m + hem * 0.0075; cnt[slot[i]]++; }
+    for (let j = 0; j < ease.length; j++) ease[j] /= cnt[j] || 1;
+    const ix = g.index?.array;
+    if (ix) for (let t = 0; t < ix.length; t += 3) for (let k = 0; k < 3; k++) { adj[slot[ix[t + k]]].add(slot[ix[t + (k + 1) % 3]]); adj[slot[ix[t + k]]].add(slot[ix[t + (k + 2) % 3]]); }
+    for (let it = 0; it < 12; it++) { const next = ease.slice(); for (let j = 0; j < ease.length; j++) { if (!adj[j].size) continue; let a = 0; for (const k of adj[j]) a += ease[k]; next[j] = 0.5 * ease[j] + 0.5 * (a / adj[j].size); } ease.set(next); }
+    const own = new Float32Array(n); for (let i = 0; i < n; i++) own[i] = ease[slot[i]];
+    if (cl) g.userData.pushed = { pos, own, dir: smooth }; // a decal on this cloth takes the same push, distance and direction
+    for (let i = 0; i < n; i++) {
+      const j = slot[i] * 3, l = Math.hypot(sum[j], sum[j + 1], sum[j + 2]) || 1;
+      smooth[i * 3] = sum[j] / l; smooth[i * 3 + 1] = sum[j + 1] / l; smooth[i * 3 + 2] = sum[j + 2] / l;
+      const hem = cl ? cl.getY(i) * cl.getY(i) : 0;
+      let push = ease[slot[i]];
+      if (proud && cloth) { let best = 1e9, bi = -1; const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i); // nearest point of the cloth under the decal
+        for (let k = 0; k < cloth.own.length; k++) { const d = (cloth.pos.getX(k) - x) ** 2 + (cloth.pos.getY(k) - y) ** 2 + (cloth.pos.getZ(k) - z) ** 2; if (d < best) { best = d; bi = k; } }
+        if (bi >= 0 && best < 0.01) { push = cloth.own[bi]; smooth[i * 3] = cloth.dir[bi * 3]; smooth[i * 3 + 1] = cloth.dir[bi * 3 + 1]; smooth[i * 3 + 2] = cloth.dir[bi * 3 + 2]; } } // within 0.1 (model units): otherwise keep its own
+      loose[i * 3] = push + proud; loose[i * 3 + 1] = hem; loose[i * 3 + 2] = cl ? cl.getX(i) : 0;
+    }
+    if (proud) { // a decal rides on the chest: push it toward the front of the body (+z), whichever way its own normals were authored
+      let nz = 0; for (let i = 0; i < n; i++) nz += smooth[i * 3 + 2];
+      g.userData.decalNz = +(nz / n).toFixed(2);
+      if (nz < 0) for (let i = 0; i < n * 3; i++) smooth[i] = -smooth[i];
+    }
+    g.setAttribute("aSmooth", new THREE.BufferAttribute(smooth, 3));
+    g.setAttribute("aLoose", new THREE.BufferAttribute(loose, 3));
+  }
+  const m = mesh.material, prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey, swayed = !!cl && mesh.name === "Polo_TIU"; // swayed: the wind block above has declared uClothMotion and uClothTime
+  m.onBeforeCompile = (sh, r) => { prev?.call(m, sh, r); sh.uniforms.uLoose = { value: unitsPerMetre };
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec3 aSmooth; attribute vec3 aLoose; uniform float uLoose;")
+      // after any other begin_vertex code (the logo is drawn from the vertex position, and must see the original) and before skinning
+      .replace("#include <skinning_vertex>", "transformed += aSmooth * (aLoose.x * uLoose);" + (swayed
+        ? "\ntransformed += aSmooth * (aLoose.y * uClothMotion.x * (0.5 + 0.5 * sin(uClothTime * 8.0 + aLoose.z * 6.28318)) * 0.005 * uLoose);" : "") + "\n#include <skinning_vertex>"); };
+  m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ""}|ease2${swayed ? "S" : ""}`;
+  m.needsUpdate = true;
+}
+
 const avatarCache = {};
 export function loadAvatarBody(renderer, url, { detail = false } = {}) {
   const cacheKey = `${url}:${detail ? "detail" : "normal"}`;
@@ -808,7 +919,9 @@ export function loadAvatarBody(renderer, url, { detail = false } = {}) {
       if (/^Decal_/.test(o.name)) { o.castShadow = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; }
       if (o.name === "Teeth" || o.name === "Tongue") o.castShadow = false;
     });
-    return prepareBody(model, anims, { hair: false, kind: "tv" });
+    const kit = prepareBody(model, anims, { hair: false, kind: "tv" });
+    kit.detail = detail; // the hero models carry the full-resolution polo; the lighter ones keep their simpler fit
+    return kit;
   })());
 }
 
@@ -1459,23 +1572,23 @@ export function makeCharacter(kit, opts = {}) {
         shader.uniforms.uClothTime = { value: hairWind.time };
         shader.uniforms.uClothWind = { value: new THREE.Vector3() };
         shader.uniforms.uClothMotion = { value: new THREE.Vector2() };
+        shader.uniforms.uClothUnit = { value: o.userData.clothUnit || 1 }; // model units per metre
         shader.vertexShader = shader.vertexShader
-          .replace("#include <common>", "#include <common>\nattribute vec4 _cloth; uniform float uClothTime; uniform vec3 uClothWind; uniform vec2 uClothMotion;")
+          .replace("#include <common>", "#include <common>\nattribute vec4 _cloth; uniform float uClothTime; uniform vec3 uClothWind; uniform vec2 uClothMotion; uniform float uClothUnit;")
           .replace("#include <begin_vertex>", `#include <begin_vertex>
             float clothFlex = _cloth.y * _cloth.y;
             float clothWind = length(uClothWind.xz);
             float clothGust = 0.76 + 0.18 * sin(uClothTime * 2.0 + _cloth.x * 6.28318)
               + 0.06 * sin(uClothTime * 4.7 + _cloth.x * 15.0);
             float clothStep = sin(uClothTime * 8.0 + _cloth.x * 6.28318);
-            float clothScale = mix(1.0, 0.42, _cloth.w);
-            transformed.x += clothFlex * clothScale * (uClothWind.x * clothGust * 0.010
-              + _cloth.z * uClothMotion.y * 0.0018);
-            transformed.z += clothFlex * clothScale * (uClothWind.z * clothGust * 0.010
-              + uClothMotion.x * (0.0018 + 0.0012 * clothStep));
-            transformed.y += clothFlex * clothScale * (clothWind * abs(clothGust - 0.76) * 0.002
-              + uClothMotion.x * clothStep * 0.0012);`);
+            float clothScale = mix(1.0, 0.42, _cloth.w) * clothFlex * uClothUnit;
+            // metres (as measured on the polo): a breeze moves the hem about 1 cm, a walker's hem trails about 1 cm behind (the model
+            // faces +z) and swings with each step, and a turn throws it sideways
+            transformed.x += clothScale * (uClothWind.x * clothGust * 0.013 + _cloth.z * uClothMotion.y * 0.009);
+            transformed.z += clothScale * (uClothWind.z * clothGust * 0.013 - uClothMotion.x * (0.005 + 0.005 * clothStep));
+            transformed.y += clothScale * (clothWind * abs(clothGust - 0.76) * 0.004 + uClothMotion.x * clothStep * 0.0034);`);
       };
-      o.material.customProgramCacheKey = () => "tv-cloth-wind-v1";
+      o.material.customProgramCacheKey = () => "tv-cloth-wind-v2";
       windCloth.push(state);
     }
     if (o.morphTargetDictionary && "mouthSmile" in o.morphTargetDictionary) faces.push(o);
@@ -1487,8 +1600,8 @@ export function makeCharacter(kit, opts = {}) {
       if (i !== undefined) o.morphTargetInfluences[i] = 0;
     }
   });
-  // keep the layers of a "tv" body apart in every pose (see shiftByBones)
-  if (kit.kind === "tv") {
+  // keep the layers of a "tv" body apart in every pose (see shiftByBones); only the hero models have the layers to separate
+  if (kit.kind === "tv" && kit.detail) {
     // model units per metre, from the body itself (every layer is shifted by the same real distance)
     let unitsPerMetre = 0;
     model.traverse((o) => {
@@ -1496,11 +1609,22 @@ export function makeCharacter(kit, opts = {}) {
       o.geometry.computeBoundingBox();
       unitsPerMetre = (o.geometry.boundingBox.max.y - o.geometry.boundingBox.min.y) / 1.75; // the body is about 1.75 m tall
     });
+    // each mesh of the avatar is quantised to its own +-1 range, so a model unit is a different length on each: convert by
+    // how many geometry units span a metre on that mesh, measured against the skin
+    model.updateMatrixWorld(true);
+    const unitsPer = (o) => { o.geometry.computeBoundingBox(); const gb = o.geometry.boundingBox, wb = new THREE.Box3().setFromObject(o); return (gb.max.y - gb.min.y) / ((wb.max.y - wb.min.y) || 1); };
+    let skinK = 1; model.traverse((o) => { if (o.isSkinnedMesh && o.material.name === "Skin") skinK = unitsPer(o); });
+    const unitsFor = (o) => { const r = unitsPer(o) / skinK; o.geometry.userData.unitScale = +r.toFixed(3); return unitsPerMetre * r; }; // geometry units per metre for this mesh
+    model.traverse((o) => { if (o.name === "Polo_TIU") o.userData.clothUnit = unitsFor(o); });
     model.traverse((o) => {
       if (!o.isSkinnedMesh) return;
       if (o.material.name === "Skin") shiftByBones(o, /^(Spine|Spine1|Spine2|LeftShoulder|RightShoulder)$/, -0.02, unitsPerMetre);
-      else if (o.name === "Polo_TIU" || /^Polo_/.test(o.name)) shiftByBones(o, /^Hips$/, 0.03, unitsPerMetre); // lets the hem clear the trouser pockets; the chest and sleeves stay put
+      else if (o.name === "Polo_TIU" || /^Polo_/.test(o.name)) {
+        smoothTorso(o); easeGarment(o, unitsFor(o)); // hangs the polo off the body, smooth and clear of the trouser pockets
+      }
     });
+    let polo = null; model.traverse((o) => { if (o.name === "Polo_TIU") polo = o; });
+    model.traverse((o) => { if (o.isSkinnedMesh && /^Decal_/.test(o.name)) easeGarment(o, unitsFor(o), 0.004, polo?.geometry.userData.pushed || null); }); // the logo rides on the cloth, a few mm proud
   }
   const look = opts.look || {};
   const rocketbox = kit.kind === "rocketbox";
