@@ -25,7 +25,7 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
   const photoMats = {};
   // Non-tiled photo crops share one 1024 px atlas (one material); tiled ones keep their own repeat-wrapped texture.
   const PHOTO_RECTS = {
-    "/textures/tiu/haldia-face.jpg": [0, 0, 256, 512],
+    "/textures/tiu/haldia-face.jpg": [0, 0, 256, 384],
     "/textures/tiu/atm-front.jpg": [260, 0, 192, 497],
     "/textures/tiu/utility-gate.jpg": [0, 520, 768, 184],
     "/textures/tiu/shed-front.jpg": [0, 716, 640, 270],
