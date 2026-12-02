@@ -351,8 +351,8 @@
     {
       "id": "pnb-atm",
       "kind": "atm",
-      "x": -48,
-      "z": 10.8,
+      "x": -46.7,
+      "z": 11.4,
       "width": 3.4,
       "depth": 3,
       "height": 3.3,
@@ -360,7 +360,7 @@
         2
       ],
       "status": "estimated",
-      "note": "Captain (2026-12-03): re-placed from pano gg4w14b7aOCJhtgoE9AuJQ (camera local x -52.2, z 14.25, heading 296.8 = straight along -z, pitch up 19 deg). The kiosk centre is about 50 deg right of the view axis and about 5 m away (its facade fills the right edge of the frame), so x -48, z 10.8, east of the gate. Replaces x -40, z 9.4 (from the older pano, camera x -42). Accurate to about 2 m."
+      "note": "Captain (2026-12-03): re-placed from pano gg4w14b7aOCJhtgoE9AuJQ (camera local x -52.2, z 14.25, heading 296.8 = straight along -z, pitch up 19 deg). The kiosk centre is about 50 deg right of the view axis and about 5 m away (its facade fills the right edge of the frame), so x -48, z 10.8, east of the gate. Replaces x -40, z 9.4 (from the older pano, camera x -42). Accurate to about 2 m. Corrected after the first capture (pdf-P1.png): drawn left edge was at x -50.9, z 10.8, the pano puts it at about x -49.6, z 11.4, so the kiosk moved +1.3 m in x and +0.6 m in z (centre x -46.7, z 11.4)."
     },
     {
       "id": "north-boundary",
