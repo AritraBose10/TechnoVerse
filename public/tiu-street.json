@@ -349,6 +349,18 @@
   ],
   "items": [
     {
+      "source": "street view pano g_1ebpeSKwEokHnBj0a5eg (22.5727747, 88.427065, heading 297.7, Jan 2026)",
+      "status": "estimated",
+      "id": "nirmal-shed",
+      "kind": "shed",
+      "texture": "/textures/tiu/shed-front.jpg",
+      "x0": -357.5,
+      "x1": -347,
+      "z0": -10,
+      "z1": 2,
+      "height": 5.2
+    },
+    {
       "id": "pnb-atm",
       "kind": "atm",
       "x": -46.7,
@@ -749,7 +761,7 @@
       "status": "estimated",
       "id": "left-grey-boundary",
       "kind": "boundary",
-      "x0": -322,
+      "x0": -347,
       "x1": -178,
       "z": 2,
       "height": 2.5,
@@ -876,7 +888,7 @@
       "status": "estimated",
       "id": "left-pedestrian-rail",
       "kind": "railing",
-      "x0": -322,
+      "x0": -375,
       "x1": -50,
       "z": 7.5,
       "frames": true,

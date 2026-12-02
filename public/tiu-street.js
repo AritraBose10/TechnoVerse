@@ -184,6 +184,22 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
       B.cyl(M.aluminium, (rx0 + rx1) / 2, (c + d) / 2, 0.12, h + 3.4, h + 9, 6);
       sign(item, a + 1.5, a + 9.5, h - 7, h - 5.2, d + 0.12);
       boxCollider(a, b, 0, h, c, d);
+    } else if (item.kind === "shed") {
+      // Blue steel shed at the west end of the wall (Street View, Jan 2026): mesh front between blue columns, low gable.
+      const { x0:a, x1:b, z0:c, z1:d, height:h } = item;
+      if (!photoMats[item.texture]) {
+        const tex = new THREE.TextureLoader().load(item.texture);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        photoMats[item.texture] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 });
+      }
+      B.box(blue, a, b, 0, h, c, d);
+      B.quad(photoMats[item.texture], [[a, 0.8, d + 0.02], [b, 0.8, d + 0.02], [b, h, d + 0.02], [a, h, d + 0.02]], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 0, 1]);
+      B.box(dark, a, b, 0, 0.8, d - 0.2, d + 0.02);
+      const rid = (a + b) / 2, rh = h + 1;
+      B.quad(tin, [[a - 0.3, h, d + 0.4], [rid, rh, d + 0.4], [rid, rh, c - 0.4], [a - 0.3, h, c - 0.4]], [[0, 0], [1, 0], [1, 1], [0, 1]], [-0.3, 1, 0]);
+      B.quad(tin, [[rid, rh, d + 0.4], [b + 0.3, h, d + 0.4], [b + 0.3, h, c - 0.4], [rid, rh, c - 0.4]], [[0, 0], [1, 0], [1, 1], [0, 1]], [0.3, 1, 0]);
+      B.tri(blue, [[a, h, d], [b, h, d], [rid, rh, d]], [[0, 0], [1, 0], [0.5, 1]], [0, 0, 1]);
+      boxCollider(a, b, 0, h, c, d);
     } else if (item.kind === "kerb-paint") {
       // A thin facing on the existing median; keep its openings and collision geometry.
       for(const [a,b] of runs(item)) for(let x=a,k=0;x<b;x+=1.2,k++) {
