@@ -733,6 +733,35 @@ async function buildKit(renderer) {
  * shoes, hair and eyes as separate meshes, on the same Mixamo-named skeleton as the animations, with
  * eyeBlink / jawOpen / mouthSmile shape keys. The polo and its prints are part of the file.
  */
+// Layers of a skinned body sit a few millimetres apart, and when the arms swing the shoulder blades and the
+// trouser pockets push through the shirt (brown patches on the back, grey discs at the hem). Moving a layer
+// along its normals, weighted by how much each vertex follows the given bones, keeps them apart in every pose:
+// the skin under the shirt is shrunk, the shirt over it is let out. `metres` is the shift: + out, - in.
+function shiftByBones(mesh, boneRegex, metres, unitsPerMetre) {
+  const g = mesh.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, nor = g.attributes.normal;
+  if (!mesh.isSkinnedMesh || !si || !sw || !nor || !mesh.skeleton || !unitsPerMetre) return;
+  if (!g.attributes.aShift) { // the geometry is shared by every copy of this body: weigh it once
+    const wanted = mesh.skeleton.bones.map((b) => boneRegex.test(b.name.replace(/^mixamorig:?/, "")));
+    const w = new Float32Array(g.attributes.position.count);
+    for (let i = 0; i < w.length; i++) {
+      let t = 0;
+      for (let k = 0; k < 4; k++) if (wanted[si.getComponent(i, k)]) t += sw.getComponent(i, k);
+      w[i] = Math.min(1, t);
+    }
+    g.setAttribute("aShift", new THREE.BufferAttribute(w, 1));
+  }
+  const amount = metres * unitsPerMetre;
+  const m = mesh.material, prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
+  m.onBeforeCompile = (sh, r) => {
+    prev?.call(m, sh, r);
+    sh.uniforms.uShift = { value: amount };
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float aShift;\nuniform float uShift;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed += normalize(normal) * (aShift * uShift);");
+  };
+  m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ""}|shift`;
+  m.needsUpdate = true;
+}
 const avatarCache = {};
 export function loadAvatarBody(renderer, url, { detail = false } = {}) {
   const cacheKey = `${url}:${detail ? "detail" : "normal"}`;
@@ -1458,6 +1487,21 @@ export function makeCharacter(kit, opts = {}) {
       if (i !== undefined) o.morphTargetInfluences[i] = 0;
     }
   });
+  // keep the layers of a "tv" body apart in every pose (see shiftByBones)
+  if (kit.kind === "tv") {
+    // model units per metre, from the body itself (every layer is shifted by the same real distance)
+    let unitsPerMetre = 0;
+    model.traverse((o) => {
+      if (!o.isSkinnedMesh || o.material.name !== "Skin") return;
+      o.geometry.computeBoundingBox();
+      unitsPerMetre = (o.geometry.boundingBox.max.y - o.geometry.boundingBox.min.y) / 1.75; // the body is about 1.75 m tall
+    });
+    model.traverse((o) => {
+      if (!o.isSkinnedMesh) return;
+      if (o.material.name === "Skin") shiftByBones(o, /^(Spine|Spine1|Spine2|LeftShoulder|RightShoulder)$/, -0.02, unitsPerMetre);
+      else if (o.name === "Polo_TIU" || /^Polo_/.test(o.name)) shiftByBones(o, /^Hips$/, 0.03, unitsPerMetre); // lets the hem clear the trouser pockets; the chest and sleeves stay put
+    });
+  }
   const look = opts.look || {};
   const rocketbox = kit.kind === "rocketbox";
   const tv = kit.kind === "tv"; // the TechnoVerse avatar: already dressed
@@ -2016,7 +2060,7 @@ export function makeCharacter(kit, opts = {}) {
       const sideDelay = route.kind === "side" && i !== support ? sm01((u - 0.25) / 0.35) : 1;
       let w = plant * sideDelay;
       if (isLead && kneeHand > 0) {
-        const k = legs[i].knee.getWorldPosition(new THREE.Vector3()).addScaledVector(UP, 0.05).addScaledVector(Lw, -0.06);
+        const k = legs[i].knee.getWorldPosition(new THREE.Vector3()).addScaledVector(UP, 0.05).addScaledVector(Lw, -0.3);
         tgt.lerp(k, kneeHand);
         w = Math.max(w, kneeHand);
       }
