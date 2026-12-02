@@ -345,6 +345,62 @@
       "kind": "palm",
       "scale": 0.65,
       "source": "tmkcpdf.pdf"
+    },
+    {
+      "x": -59.3,
+      "z": -3,
+      "kind": "shrub",
+      "scale": 1.5,
+      "source": "haldia-gate reference frame (estimated)"
+    },
+    {
+      "x": -59.3,
+      "z": -6.5,
+      "kind": "shrub",
+      "scale": 1.8,
+      "source": "haldia-gate reference frame (estimated)"
+    },
+    {
+      "x": -59.3,
+      "z": -10,
+      "kind": "shrub",
+      "scale": 1.6,
+      "source": "haldia-gate reference frame (estimated)"
+    },
+    {
+      "x": -59.3,
+      "z": -13.5,
+      "kind": "shrub",
+      "scale": 1.9,
+      "source": "haldia-gate reference frame (estimated)"
+    },
+    {
+      "x": -48.7,
+      "z": -3,
+      "kind": "shrub",
+      "scale": 1.5,
+      "source": "haldia-gate reference frame (estimated)"
+    },
+    {
+      "x": -48.7,
+      "z": -6.5,
+      "kind": "shrub",
+      "scale": 1.8,
+      "source": "haldia-gate reference frame (estimated)"
+    },
+    {
+      "x": -48.7,
+      "z": -10,
+      "kind": "shrub",
+      "scale": 1.6,
+      "source": "haldia-gate reference frame (estimated)"
+    },
+    {
+      "x": -48.7,
+      "z": -13.5,
+      "kind": "shrub",
+      "scale": 1.9,
+      "source": "haldia-gate reference frame (estimated)"
     }
   ],
   "items": [

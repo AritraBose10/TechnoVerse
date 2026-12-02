@@ -206,16 +206,22 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
       B.tri(blue, [[a, h, d], [b, h, d], [rid, rh, d]], [[0, 0], [1, 0], [0.5, 1]], [0, 0, 1]);
       boxCollider(a, b, 0, h, c, d);
     } else if (item.kind === "compound-gate") {
-      // Black iron double gate, both leaves swung open (inwards, towards -z), grey piers either side.
+      // Reference frame (Jan 2026): low dark posts, two black bar leaves about 1.8 m tall swung ~45 degrees inwards (towards -z).
       const { x, z, width: w } = item, x0 = x - w / 2, x1 = x + w / 2;
       for (const px of [x0, x1]) {
-        B.box(M.concrete, px - 0.3, px + 0.3, 0, 2.4, z - 0.3, z + 0.3);
-        B.box(tin, px - 0.36, px + 0.36, 2.4, 2.52, z - 0.36, z + 0.36);
-        boxCollider(px - 0.3, px + 0.3, 0, 2.4, z - 0.3, z + 0.3);
-        const lx = px + (px === x0 ? 0.36 : -0.36);
-        B.box(dark, lx - 0.025, lx + 0.025, 0.25, 0.4, z - 3.4, z - 0.3);
-        B.box(dark, lx - 0.025, lx + 0.025, 1.8, 1.95, z - 3.4, z - 0.3);
-        for (let zz = z - 3.4; zz < z - 0.3; zz += 0.22) B.box(dark, lx - 0.02, lx + 0.02, 0.25, 1.95, zz, zz + 0.04);
+        B.box(M.concrete, px - 0.22, px + 0.22, 0, 1.9, z - 0.22, z + 0.22);
+        B.box(dark, px - 0.27, px + 0.27, 1.9, 1.98, z - 0.27, z + 0.27);
+        boxCollider(px - 0.22, px + 0.22, 0, 1.9, z - 0.22, z + 0.22);
+        const sx = px === x0 ? 1 : -1, hx = px + sx * 0.25, hz = z - 0.2, L = 3, k = Math.SQRT1_2;
+        for (let t = 0; t <= L; t += 0.1) {
+          const cx = hx + sx * k * t, cz = hz - k * t;
+          B.box(dark, cx - 0.06, cx + 0.06, 0.25, 0.4, cz - 0.06, cz + 0.06);
+          B.box(dark, cx - 0.06, cx + 0.06, 1.7, 1.85, cz - 0.06, cz + 0.06);
+        }
+        for (let t = 0.1; t < L; t += 0.2) {
+          const cx = hx + sx * k * t, cz = hz - k * t;
+          B.box(dark, cx - 0.02, cx + 0.02, 0.4, 1.7, cz - 0.02, cz + 0.02);
+        }
       }
     } else if (item.kind === "kerb-paint") {
       // A thin facing on the existing median; keep its openings and collision geometry.
