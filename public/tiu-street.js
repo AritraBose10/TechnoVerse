@@ -91,44 +91,30 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
           B.box(dark,x,Math.min(x+3.7,b-0.3),h-1.5,h-0.5,d+0.01,d+0.05);
           B.box(M.concrete,x-0.3,x,0,h+0.3,d,d+0.4);
         }
-        B.box(blue,a+1,b-1,0,Math.min(h-1.6,2.8),d+0.1,d+0.16);
-        for(let x=a+1;x<b-1;x+=0.45) B.box(M.steelBlue,x,x+0.035,0,Math.min(h-1.6,2.8),d+0.16,d+0.19);
+        // PDF refs 9 and 10: a single blue gate about a quarter of the way along, plain concrete either side.
+        const gw=Math.min(8,(b-a)*0.5), g0=a+(b-a)*0.24, g1=g0+gw;
+        B.box(blue,g0,g1,0,Math.min(h-1.6,3),d+0.1,d+0.16);
+        for(let x=g0;x<g1;x+=0.45) B.box(M.steelBlue,x,x+0.035,0,Math.min(h-1.6,3),d+0.16,d+0.19);
       }
       boxCollider(a,b,0,h,c,d);
     } else if (item.kind === "utility-frame") {
-      // H-frame: two poles, two tie bars low down, two cross-arms with insulators near the top.
-      const {x,z,height:h,width:w}=item;
-      for(const dx of [-w/2,w/2]) B.box(wood,x+dx-0.1,x+dx+0.1,0,h,z-0.1,z+0.1);
-      for(const y of [3,6.2]) B.box(wood,x-w/2,x+w/2,y,y+0.12,z-0.05,z+0.05);
-      for(const y of [h-0.8,h-2.3]) {
-        B.box(wood,x-w/2-0.8,x+w/2+0.8,y,y+0.14,z-0.07,z+0.07);
-        for(const dx of [-w/2-0.65,-w/2+0.2,w/2-0.2,w/2+0.65]) B.cyl(dark,x+dx,z,0.09,y+0.14,y+0.5,6);
-      }
-      for(const dx of [-w/2,w/2]) { const [wx,wz]=worldPoint(x+dx,z); deferCylinder(h/2,0.12,wx,h/2,wz); }
-    } else if (item.kind === "tower") {
-      // Slab tower: near face (+z) read from Street View (paired blue strips, grey vent blocks, board);
-      // side faces carry a plain strip rhythm and the rear is blank (not observed).
-      const { x0:a, x1:b, z0:c, z1:d, height:h } = item, floors = Math.round(h / 4), fh = h / floors, bays = 6, bw = (b - a) / bays;
-      B.box(M.concrete, a, b, 0, h, c, d);
-      for (let f = 1; f < floors; f++) {
-        const y = f * fh;
-        B.box(tin, a, b, y - 0.1, y + 0.1, c, d + 0.1);
-        for (let k = 0; k < bays; k++) {
-          const x = a + k * bw;
-          B.box(blue, x + bw * 0.14, x + bw * 0.14 + 1, y + 0.7, y + fh * 0.8, d + 0.01, d + 0.05);
-          B.box(blue, x + bw * 0.14 + 1.25, x + bw * 0.14 + 2.25, y + 0.7, y + fh * 0.8, d + 0.01, d + 0.05);
-          if (k % 2) B.box(tin, x + bw * 0.14 + 2.8, x + bw * 0.14 + 4, y + 0.5, y + fh * 0.5, d + 0.01, d + 0.06);
-        }
-        for (let zz = c + 2; zz < d - 1.5; zz += 3.6) for (const sx of [a, b]) {
-          const o = sx === a ? -0.05 : 0.01;
-          B.box(blue, sx + o, sx + o + 0.04, y + 0.9, y + fh * 0.75, zz, zz + 0.9);
+      // Square steel lattice tower with a cross-arm near the top (PDF refs 8-10): four legs, rings every 1.4 m, one diagonal per bay on each face.
+      const {x,z,height:h,width:w}=item, q=w/2, bay=1.4;
+      for(const sx of [-q,q]) for(const sz of [-q,q]) B.box(dark,x+sx-0.06,x+sx+0.06,0,h,z+sz-0.06,z+sz+0.06);
+      for(let y=0,k=0;y<h-bay+0.01;y+=bay,k++) {
+        const y1=y+bay, up=k%2===0;
+        for(const sz of [-q,q]) {
+          B.box(dark,x-q,x+q,y1-0.03,y1+0.03,z+sz-0.03,z+sz+0.03);
+          B.box(dark,x+sz-0.03,x+sz+0.03,y1-0.03,y1+0.03,z-q,z+q);
+          const [xa,xb]=up?[-q,q]:[q,-q];
+          const quad=(pts)=>{B.quad(dark,pts,[[0,0],[1,0],[1,1],[0,1]]);B.quad(dark,[...pts].reverse(),[[0,0],[1,0],[1,1],[0,1]]);};
+          quad([[x+xa,y,z+sz],[x+xa+0.07,y,z+sz],[x+xb+0.07,y1,z+sz],[x+xb,y1,z+sz]]);
+          quad([[x+sz,y,z+xa],[x+sz,y,z+xa+0.07],[x+sz,y1,z+xb+0.07],[x+sz,y1,z+xb]]);
         }
       }
-      const rx0 = a + (b - a) * 0.3, rx1 = b - (b - a) * 0.3;
-      B.box(M.concrete, rx0, rx1, h, h + 3.4, c + 3, d - 3);
-      B.cyl(M.aluminium, (rx0 + rx1) / 2, (c + d) / 2, 0.12, h + 3.4, h + 9, 6);
-      sign(item, a + 1.5, a + 9.5, h - 7, h - 5.2, d + 0.12);
-      boxCollider(a, b, 0, h, c, d);
+      B.box(dark,x-q-0.9,x+q+0.9,h-0.5,h-0.38,z-0.05,z+0.05);
+      for(const dx of [-q-0.75,-q,q,q+0.75]) B.cyl(dark,x+dx,z,0.08,h-0.38,h-0.05,6);
+      const [wx,wz]=worldPoint(x,z); deferCylinder(h/2,q*1.2,wx,h/2,wz);
     } else if (item.kind === "kerb-paint") {
       // A thin facing on the existing median; keep its openings and collision geometry.
       for(const [a,b] of runs(item)) for(let x=a,k=0;x<b;x+=1.2,k++) {

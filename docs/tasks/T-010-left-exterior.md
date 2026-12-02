@@ -41,5 +41,6 @@ Finished by Claude (Cowork) on 2026-12-03, continuing Codex's uncommitted work.
 - Evidence: `data/world/tiu-left-survey.json` (references P1, P2 for the tower; Captain gave 55-70 m height, modelled at 60 m; distance about 85 m is estimated from the roofline angle).
 - Measured by Codex (before the tower): street triangles 19,582 -> 47,176 (+27.6K, limit 35K), materials +0, geometry finite, radius 322.5 m of 340, driveway gaps clear, colliders stream in and out, no page errors on the four captures.
 - Run here: `npm run check` 48/48 OK.
-- NOT run: `tools/tiu/verify-left.mjs` and the 20 s production run after the tower and pole changes (no browser in the Cowork shell), `npm run bake`, `graphify update .`. The tower adds about 4K triangles by estimate (about 31K total, still under 35K), unmeasured. The tower's position and the look of the new pole frame are unchecked in the game.
-## Review
+- Compared with the PDF pages on 12-03 (see `claude/technoverse-status-2026-12-03-t010-left-exterior.md`): the utility block now has one blue gate (refs 9, 10) instead of a 30 m blue wall, and the pole is a 14 m steel lattice tower (refs 8-10) instead of the H-frame.
+- Run in Node after those changes (builder with stubbed textures): 46 items, no non-finite vertices, 46,868 street triangles (+27.3K over the 19,582 baseline, limit 35K).
+- NOT run: `tools/tiu/verify-left.mjs` and the 20 s production run (no browser in the Cowork shell), `npm run bake`, `graphify update .`. The tower position and the look of the lattice tower and gate are unchecked in the game.
