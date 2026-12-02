@@ -115,6 +115,30 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
       B.box(dark,x-q-0.9,x+q+0.9,h-0.5,h-0.38,z-0.05,z+0.05);
       for(const dx of [-q-0.75,-q,q,q+0.75]) B.cyl(dark,x+dx,z,0.08,h-0.38,h-0.05,6);
       const [wx,wz]=worldPoint(x,z); deferCylinder(h/2,q*1.2,wx,h/2,wz);
+    } else if (item.kind === "tower") {
+      // Slab tower: near face (+z) read from Street View (paired blue strips, grey vent blocks, board);
+      // side faces carry a plain strip rhythm and the rear is blank (not observed).
+      const { x0:a, x1:b, z0:c, z1:d, height:h } = item, floors = Math.round(h / 4), fh = h / floors, bays = 6, bw = (b - a) / bays;
+      B.box(M.concrete, a, b, 0, h, c, d);
+      for (let f = 1; f < floors; f++) {
+        const y = f * fh;
+        B.box(tin, a, b, y - 0.1, y + 0.1, c, d + 0.1);
+        for (let k = 0; k < bays; k++) {
+          const x = a + k * bw;
+          B.box(blue, x + bw * 0.14, x + bw * 0.14 + 1, y + 0.7, y + fh * 0.8, d + 0.01, d + 0.05);
+          B.box(blue, x + bw * 0.14 + 1.25, x + bw * 0.14 + 2.25, y + 0.7, y + fh * 0.8, d + 0.01, d + 0.05);
+          if (k % 2) B.box(tin, x + bw * 0.14 + 2.8, x + bw * 0.14 + 4, y + 0.5, y + fh * 0.5, d + 0.01, d + 0.06);
+        }
+        for (let zz = c + 2; zz < d - 1.5; zz += 3.6) for (const sx of [a, b]) {
+          const o = sx === a ? -0.05 : 0.01;
+          B.box(blue, sx + o, sx + o + 0.04, y + 0.9, y + fh * 0.75, zz, zz + 0.9);
+        }
+      }
+      const rx0 = a + (b - a) * 0.3, rx1 = b - (b - a) * 0.3;
+      B.box(M.concrete, rx0, rx1, h, h + 3.4, c + 3, d - 3);
+      B.cyl(M.aluminium, (rx0 + rx1) / 2, (c + d) / 2, 0.12, h + 3.4, h + 9, 6);
+      sign(item, a + 1.5, a + 9.5, h - 7, h - 5.2, d + 0.12);
+      boxCollider(a, b, 0, h, c, d);
     } else if (item.kind === "kerb-paint") {
       // A thin facing on the existing median; keep its openings and collision geometry.
       for(const [a,b] of runs(item)) for(let x=a,k=0;x<b;x+=1.2,k++) {
