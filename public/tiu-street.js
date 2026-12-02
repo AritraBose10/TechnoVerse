@@ -23,6 +23,23 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
     deferBox(b - a, y1 - y0, d - c, x, (y0 + y1) / 2, z, phi);
   };
   const photoMats = {};
+  // Non-tiled photo crops share one 1024 px atlas (one material); tiled ones keep their own repeat-wrapped texture.
+  const PHOTO_RECTS = {
+    "/textures/tiu/haldia-face.jpg": [0, 0, 256, 512],
+    "/textures/tiu/atm-front.jpg": [260, 0, 192, 497],
+    "/textures/tiu/utility-gate.jpg": [0, 520, 768, 184],
+    "/textures/tiu/shed-front.jpg": [0, 716, 640, 270],
+  };
+  function photo(path) {
+    if (!photoMats.__atlas) {
+      const tex = new THREE.TextureLoader().load("/textures/tiu/street-photos.jpg");
+      tex.colorSpace = THREE.SRGBColorSpace;
+      photoMats.__atlas = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 });
+    }
+    const [x, y, w, h] = PHOTO_RECTS[path], e = 0.5 / 1024;
+    const u0 = x / 1024 + e, u1 = (x + w) / 1024 - e, v0 = 1 - (y + h) / 1024 + e, v1 = 1 - y / 1024 - e;
+    return { mat: photoMats.__atlas, uv: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] };
+  }
   const signEntries = data.items.filter((item) => ["atm", "board", "office", "tower"].includes(item.kind));
   const atlas = picture(1024, 128 * signEntries.length, (ctx) => {
     signEntries.forEach((item, index) => {
@@ -124,12 +141,8 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
         if (!gt) for(let x=g0;x<g1;x+=0.45) B.box(M.steelBlue,x,x+0.035,0,gTop,d+0.16,d+0.19);
         if (gt) {
           // Face-on Street View crop (Jan 2026): canopy, five blue gate panels and the grey wall either side, 15 m x 3.57 m.
-          if (!photoMats[gt]) {
-            const tex = new THREE.TextureLoader().load(gt);
-            tex.colorSpace = THREE.SRGBColorSpace;
-            photoMats[gt] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 });
-          }
-          B.quad(photoMats[gt], [[q0, h - 3.57, d + 0.2], [q1, h - 3.57, d + 0.2], [q1, h, d + 0.2], [q0, h, d + 0.2]], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 0, 1]);
+          const ph = photo(gt);
+        B.quad(ph.mat, [[q0, h - 3.57, d + 0.2], [q1, h - 3.57, d + 0.2], [q1, h, d + 0.2], [q0, h, d + 0.2]], ph.uv, [0, 0, 1]);
         }
       }
       boxCollider(a,b,0,h,c,d);
@@ -158,12 +171,8 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
       B.box(M.concrete, a, b, 0, h, c, d);
       if (item.texture) {
         // Rectified crop of the owner's Street View screenshot (wires/watermark painted out); one shared material.
-        if (!photoMats[item.texture]) {
-          const tex = new THREE.TextureLoader().load(item.texture);
-          tex.colorSpace = THREE.SRGBColorSpace;
-          photoMats[item.texture] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 });
-        }
-        B.quad(photoMats[item.texture], [[a, 0, d + 0.02], [b, 0, d + 0.02], [b, h, d + 0.02], [a, h, d + 0.02]], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 0, 1]);
+        const ph = photo(item.texture);
+        B.quad(ph.mat, [[a, 0, d + 0.02], [b, 0, d + 0.02], [b, h, d + 0.02], [a, h, d + 0.02]], ph.uv, [0, 0, 1]);
       }
       for (let f = 1; f < floors; f++) {
         const y = f * fh;
@@ -187,17 +196,13 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
     } else if (item.kind === "shed") {
       // Blue steel shed at the west end of the wall (Street View, Jan 2026): mesh front between blue columns, low gable.
       const { x0:a, x1:b, z0:c, z1:d, height:h } = item;
-      if (!photoMats[item.texture]) {
-        const tex = new THREE.TextureLoader().load(item.texture);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        photoMats[item.texture] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 });
-      }
       B.box(blue, a, b, 0, h, c, d);
-      B.quad(photoMats[item.texture], [[a, 0.8, d + 0.02], [b, 0.8, d + 0.02], [b, h, d + 0.02], [a, h, d + 0.02]], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 0, 1]);
+      const ph = photo(item.texture);
+        B.quad(ph.mat, [[a, 0.8, d + 0.02], [b, 0.8, d + 0.02], [b, h, d + 0.02], [a, h, d + 0.02]], ph.uv, [0, 0, 1]);
       B.box(dark, a, b, 0, 0.8, d - 0.2, d + 0.02);
       const rid = (a + b) / 2, rh = h + 1;
-      B.quad(tin, [[a - 0.3, h, d + 0.4], [rid, rh, d + 0.4], [rid, rh, c - 0.4], [a - 0.3, h, c - 0.4]], [[0, 0], [1, 0], [1, 1], [0, 1]], [-0.3, 1, 0]);
-      B.quad(tin, [[rid, rh, d + 0.4], [b + 0.3, h, d + 0.4], [b + 0.3, h, c - 0.4], [rid, rh, c - 0.4]], [[0, 0], [1, 0], [1, 1], [0, 1]], [0.3, 1, 0]);
+      B.quad(tin, [[a - 0.3, h, d + 0.4], [rid, rh, d + 0.4], [rid, rh, c - 0.4], [a - 0.3, h, c - 0.4]], ph.uv, [-0.3, 1, 0]);
+      B.quad(tin, [[rid, rh, d + 0.4], [b + 0.3, h, d + 0.4], [b + 0.3, h, c - 0.4], [rid, rh, c - 0.4]], ph.uv, [0.3, 1, 0]);
       B.tri(blue, [[a, h, d], [b, h, d], [rid, rh, d]], [[0, 0], [1, 0], [0.5, 1]], [0, 0, 1]);
       boxCollider(a, b, 0, h, c, d);
     } else if (item.kind === "kerb-paint") {
@@ -215,7 +220,14 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
       B.box(green, x - w * 0.31, x + w * 0.31, 0.2, 2.35, z - 0.23, z - 0.2);
       B.box(M.aluminium, x - 0.035, x + 0.035, 0.2, 2.4, z - 0.2, z - 0.16);
       B.box(tin, x - w / 2 - 0.1, x + w / 2 + 0.1, h, h + 0.16, z - d - 0.1, z + 0.35);
-      sign(item, x - w / 2, x + w / 2, 2.5, h, z + 0.02);
+      if (item.texture) {
+        // Street View crop (Jan 2026) of the kiosk's right 0.95 m: board lettering, door and ATM panel. The political banner
+        // covering the left part is not reproduced; that part keeps the generic sign.
+        const px0 = x + w / 2 - 0.95, slot = signEntries.indexOf(item), v1 = 1 - slot / signEntries.length, v0 = v1 - 1 / signEntries.length, fr = (px0 - (x - w / 2)) / w;
+        B.quad(signs, [[x - w / 2, 2.5, z + 0.02], [px0, 2.5, z + 0.02], [px0, h, z + 0.02], [x - w / 2, h, z + 0.02]], [[0, v0], [fr, v0], [fr, v1], [0, v1]], [0, 0, 1]);
+        const ph = photo(item.texture);
+        B.quad(ph.mat, [[px0, h - 2.47, z + 0.03], [x + w / 2, h - 2.47, z + 0.03], [x + w / 2, h, z + 0.03], [px0, h, z + 0.03]], ph.uv, [0, 0, 1]);
+      } else sign(item, x - w / 2, x + w / 2, 2.5, h, z + 0.02);
       boxCollider(x - w / 2, x + w / 2, 0, h, z - d, z - 0.2);
     } else if (item.kind === "fence") {
       for (const [a, b] of runs(item)) {
