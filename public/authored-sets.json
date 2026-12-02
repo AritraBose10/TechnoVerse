@@ -17,7 +17,7 @@
     "file": "tiu-street.js",
     "unit": "TIU video street surroundings",
     "anchor": "Same mapped TIU edge midpoint and orientation as tiu.js; local positions in tiu-street.json",
-    "radius": 340,
+    "radius": 380,
     "note": "ATM, boundary extension, stalls, median, signs and parked motorcycles. Meshes enter the static chunk merge; colliders use deferred world cells. Data and evidence distinguish visual observations from estimated placement. Left/south extension from tmkcpdf.pdf; coordinates and uncertainties in data/world/tiu-left-survey.json."
   }
 ]
