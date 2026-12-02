@@ -344,7 +344,12 @@
         2.5,
         14.25
       ],
-      "note": "Street View, Street Number 2, Jan 2026: Haldia tower behind the TIU gate, ATM kiosk and blue glass block at right."
+      "note": "Street View, Street Number 2, Jan 2026: Haldia tower behind the TIU gate, ATM kiosk and blue glass block at right.",
+      "target": [
+        -51.8,
+        12.8,
+        -15.75
+      ]
     },
     {
       "reference": "P2",
@@ -360,7 +365,12 @@
         2.5,
         14.25
       ],
-      "note": "Same pano, level view: near face of the tower, Haldia board upper left, roof plant room."
+      "note": "Same pano, level view: near face of the tower, Haldia board upper left, roof plant room.",
+      "target": [
+        -60.45,
+        3.55,
+        -14.55
+      ]
     }
   ],
   "observations": [

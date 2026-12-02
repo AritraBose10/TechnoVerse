@@ -351,8 +351,8 @@
     {
       "id": "pnb-atm",
       "kind": "atm",
-      "x": -40,
-      "z": 9.4,
+      "x": -48,
+      "z": 10.8,
       "width": 3.4,
       "depth": 3,
       "height": 3.3,
@@ -360,7 +360,7 @@
         2
       ],
       "status": "estimated",
-      "note": "Captain (2026-12-02): south of the tower. Position from his Street View pano (22.5753251, 88.4283888, yaw 291-330): camera at local x -42, z 14, ATM about 10-14 m ahead on bearing ~300-310 deg, so x ~-40; z set to 9.4 so the kiosk stands on the pavement in front of the fence, as in the frame. Accurate to a few metres."
+      "note": "Captain (2026-12-03): re-placed from pano gg4w14b7aOCJhtgoE9AuJQ (camera local x -52.2, z 14.25, heading 296.8 = straight along -z, pitch up 19 deg). The kiosk centre is about 50 deg right of the view axis and about 5 m away (its facade fills the right edge of the frame), so x -48, z 10.8, east of the gate. Replaces x -40, z 9.4 (from the older pano, camera x -42). Accurate to about 2 m."
     },
     {
       "id": "north-boundary",
