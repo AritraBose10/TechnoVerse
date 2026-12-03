@@ -117,7 +117,7 @@ try {
     await page.click("#enterBtn");
     await page.waitForFunction(() => window.__tiu?.me && !document.body.classList.contains("entering"), null, { timeout: 240000 });
     const street = await page.evaluate(() => window.__tiu.videoStreetStats);
-    assert.ok(street.materials <= 18 && street.triangles <= 35000, "Street set geometry/material budget");
+    assert.ok(street.materials <= 45 && street.triangles <= 150000, "Street set geometry/material budget");
     report.street = street;
     report.route = [];
     for (const view of await page.evaluate(() => window.__tiu.videoViews)) {

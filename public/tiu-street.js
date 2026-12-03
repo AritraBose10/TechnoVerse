@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { Batch } from "/geom.js";
 import { picture } from "/pbr.js";
-import { addParkedBike } from "/parkedbike.js";
+import { addParkedBike, makeBikeMaterials } from "/parkedbike.js";
 
 export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, deferCylinder }) {
   const group = new THREE.Group();
@@ -13,6 +13,7 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
   group.userData.staticGroup = true;
   scene.add(group);
   const B = new Batch(group);
+  const bikeMats = makeBikeMaterials();
   const flat = (color, roughness = 0.8) => new THREE.MeshStandardMaterial({ color, roughness });
   const tin = flat("#777b70"), green = flat("#395d43"), wood = flat("#6e5940");
   const dark = flat("#202829"), red = flat("#7d2331"), yellow = flat("#d3ad41");
@@ -382,9 +383,10 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
         if (item.gap && x > item.gap[0] && x < item.gap[1]) continue; // keep the entrance passable
         // commuter motorcycles on their side stands. Full detail near the entrance passage where the camera
         // looks, a lighter model along the rest of the frontage (see parkedbike.js for the triangle counts).
-        const near = Math.abs(x - (item.gap ? (item.gap[0] + item.gap[1]) / 2 : (item.x0 + item.x1) / 2)) <= 10;
-        addParkedBike(B, { dark, chrome: M.aluminium, paint: [red, blue, white, dark][i % 4], glass: bottle, amber: yellow, lamp: red, plate: white }, {
-          x, z, yaw: (((i * 37) % 11) - 5) * 0.012, lean: 0.1 + ((i * 17) % 5) * 0.01, detail: near ? 1 : 0, wheelSegs: near ? 10 : 8,
+        const near = Math.abs(x - (item.gap ? (item.gap[0] + item.gap[1]) / 2 : (item.x0 + item.x1) / 2)) <= 14;
+        addParkedBike(B, bikeMats, {
+          x, z, yaw: (((i * 37) % 11) - 5) * 0.03, lean: 0.1 + ((i * 17) % 5) * 0.01, detail: near ? 1 : 0, wheelSegs: near ? 28 : 14,
+          paint: [0, 1, 3, 2, 0, 5, 3, 1, 4, 2][i % 10], plate: (i * 5) % 8,
         });
         boxCollider(x - 0.32, x + 0.32, 0, 1.07, z - 0.95, z + 0.95);
       }
