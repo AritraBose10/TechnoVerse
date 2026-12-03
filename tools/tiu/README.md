@@ -43,3 +43,5 @@ hook's `renderInfo()` reflects the game's final render pass, not an isolated sce
 The lattice is a procedural recessed surface, not holes cut through the wall. Pavement
 and rail positions are estimates fitted to existing access. Full survey accuracy, hidden
 elevations, and exact material matching under the recorded lighting are outside this pass.
+
+PDF side-by-side: with the server not running, `node tools/tiu/verify-left.mjs --pdf` also writes `tools/validate-out/tiu-left/pdf-NN.png` from each Street View camera in `data/world/tiu-left-survey.json` (NN = PDF reference number; refs without a resolved camera are skipped).
