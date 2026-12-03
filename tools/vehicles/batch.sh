@@ -15,6 +15,6 @@ car "2022-maruti-suzuki-baleno/source/baleno22/baleno22/baleno22.fbx" baleno --l
 car "renault-triber/source/triber/triber/triber.fbx" triber --lod0 13000
 car "2022-mahindra-scorpio-n/source/scorpio_n/scorpio_n/scorpio_n.fbx" scorpio_n --lod0 13000
 car "auto-rickshaw.fbx" autorickshaw --lod0 12000 --lod1 3000 --generic --flip 1 --center bbox --drop '^Helper_Cube$' --wheels '^Cylinder(171|001|002)$' --paint '^(Material\.014|Material\.013|COVER)$'
-car "indian-bus/source/indian gsrtc bus.fbx" bus --lod0 20000 --lod1 4000 --generic --flip 0 --center bbox --wheels '^G-__(555717|555636|555735|555762)$' --paint '^(poo|Doorrfok.*)$'
+car "indian-bus/source/indian gsrtc bus.fbx" bus --lod0 20000 --lod1 4000 --generic --flip 1 --center bbox --wheels '^G-__(555717|555636|555735|555762)$' --paint '^(poo|Doorrfok.*)$'
 # not converted: SX4 (source has doors and tailgate modelled open), Figo (GLB source), Alto Works (OBJ, wheels fused in one mesh),
 # Fortuner 2021 (310 anonymous meshes, 1.8M tris)
