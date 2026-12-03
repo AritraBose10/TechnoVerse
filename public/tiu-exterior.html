@@ -26,6 +26,7 @@
       <button data-view="entrance" aria-pressed="true">Entrance</button>
       <button data-view="tower" aria-pressed="false">Glass tower</button>
       <button data-view="frontage" aria-pressed="false">Full frontage</button>
+      <button data-view="lobby" aria-pressed="false">Lobby</button>
     </nav>
     <div id="status" role="status">Building the exterior…</div>
     <p><a href="/">Open the campus</a></p>
@@ -87,11 +88,13 @@
       entrance: [8, 2.5, 31, 12, 10, 0],
       tower: [65, 5, 27, 32, 16, -5],
       frontage: [10, 18, 107, 0, 14, -4],
+      lobby: [12, 1.78, -11.8, 12, 1.72, -28],
     };
     const point = (x, y, z) => new THREE.Vector3(mid[0] + x * Math.cos(phi) + z * Math.sin(phi), y, mid[1] - x * Math.sin(phi) + z * Math.cos(phi));
     function render() { renderer.render(scene, camera); }
     function show(name) {
       const v = views[name];
+      
       camera.position.copy(point(...v.slice(0, 3)));
       camera.lookAt(point(...v.slice(3)));
       for (const button of document.querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.view === name));
