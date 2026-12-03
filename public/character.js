@@ -1878,7 +1878,7 @@ export function makeCharacter(kit, opts = {}) {
   let fingersHeld = false;
   const gq = { cur: new THREE.Quaternion(), pq: new THREE.Quaternion(), m0: new THREE.Matrix4(), m1: new THREE.Matrix4(), tq: new THREE.Quaternion(), ax: new THREE.Vector3(1, 0, 0) };
   const gv = { f: new THREE.Vector3(), n: new THREE.Vector3(), F: new THREE.Vector3(), N: new THREE.Vector3(), c: new THREE.Vector3(), c2: new THREE.Vector3() };
-  function gripHand(i, r, other) {
+  function gripHand(i, r, other, w = 1) {
     if (!gripBasis) return;
     const h = hands[i];
     h.updateWorldMatrix(true, false);
@@ -1892,11 +1892,12 @@ export function makeCharacter(kit, opts = {}) {
     gq.m0.makeBasis(F, N, gv.c.crossVectors(F, N));
     gq.m1.makeBasis(f, n, gv.c2.crossVectors(f, n));
     gq.tq.setFromRotationMatrix(gq.m1.multiply(gq.m0.transpose())).multiply(gq.cur);
+    if (w < 1) gq.tq.slerp(gq.cur.clone(), 1 - w);
     h.parent.getWorldQuaternion(gq.pq);
     h.quaternion.copy(gq.pq).invert().multiply(gq.tq);
     h.updateMatrixWorld(true);
     const curl = [0.7, 1.0, 0.8];
-    fingerSets[i].forEach((finger, fi) => finger.forEach((b, j) => b.quaternion.copy(fingerRest[i][fi][j]).multiply(gq.tq.setFromAxisAngle(gq.ax, curl[j]))));
+    fingerSets[i].forEach((finger, fi) => finger.forEach((b, j) => b.quaternion.copy(fingerRest[i][fi][j]).multiply(gq.tq.setFromAxisAngle(gq.ax, curl[j] * w))));
     fingersCurled = true;
     fingersHeld = true;
   }
@@ -1960,6 +1961,16 @@ export function makeCharacter(kit, opts = {}) {
       solveChain(arm, forearms[i], hands[i], reach, elbowPole);
       solveChain(arm, forearms[i], hands[i], reach, elbowPole);
       if (!want) gripHand(i, r, i === 0 ? r.gripR : r.gripL);
+      else if (r.handOri?.[i === 0 ? "L" : "R"]) {
+        // a hand with its own hold (the helmet's rim, the strap buckle): fingers along F, palm to N, curled
+        const o = r.handOri[i === 0 ? "L" : "R"];
+        if ((o.w ?? 1) > 0.01) orientHand(i, o.F, o.N, o.curl, o.w ?? 1);
+      } else if (r.blendGrip) {
+        // reaching for the grip (the getting-on sequence): the wrist turns and the fingers close as the hand gets there
+        const near = want.distanceTo(i === 0 ? r.gripL : r.gripR);
+        const gw = 1 - clamp((near - 0.07) / 0.25, 0, 1);
+        if (gw > 0.01) gripHand(i, r, i === 0 ? r.gripR : r.gripL, gw * gw * (3 - 2 * gw));
+      }
     });
     // legs: knees forward, ankles over the pedals (ball of the foot on the pedal)
     legs.forEach((leg, i) => {

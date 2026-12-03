@@ -244,3 +244,23 @@ export function landHuman(h, v) {
   h.fallen = GETUP_TIME + 1.8;
   return "fall";
 }
+
+const _sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+/**
+ * The limbs of a body falling forward, for character.js `limbs` (forward/back swings plus arm abduction, per side).
+ * p: how far down, 0 upright .. 1 lying. A person falling puts the arms out to meet the ground first, the knees and
+ * hips fold so the legs come down after the trunk, the elbows give as the hands take the weight, and the chest and
+ * head lift at the end to keep the face off the floor. `seed` makes one side lead a little.
+ */
+export function fallLimbs(p, seed = 0) {
+  p = Math.max(0, Math.min(1, p));
+  const asym = 0.12 * Math.sin(seed * 12.9);
+  const reach = _sm(p / 0.45), brace = _sm((p - 0.7) / 0.3), buckle = _sm((p - 0.3) / 0.5), arch = _sm((p - 0.75) / 0.25);
+  return {
+    spine: -0.3 * _sm(p / 0.4) + 0.45 * arch,
+    aL: 1.35 * reach + asym, aR: 1.35 * reach - asym, oL: 0.12 * reach, oR: 0.12 * reach,
+    eL: 0.2 * reach + 0.55 * brace, eR: 0.2 * reach + 0.55 * brace,
+    tL: 0.5 * buckle, tR: 0.45 * buckle, kL: 0.9 * buckle, kR: 0.8 * buckle,
+    head: 0.35 * _sm((p - 0.55) / 0.45),
+  };
+}

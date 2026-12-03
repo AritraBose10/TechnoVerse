@@ -24,6 +24,7 @@ import { makeCharacter } from "/character.js";
 import { officeLook, studentLook, localLook, shopkeeperLook, guardLook } from "/looks.js";
 import { pickBody } from "/crowdbodies.js";
 import { varyBody } from "/character.js";
+import { fallLimbs } from "/humanphys.js";
 
 const DRAW_DIST = new URLSearchParams(location.search).get("q") === "low" ? 60 : 85; // people beyond this are not drawn (a 1.7 m figure is about 20 px tall at 85 m)
 const CROWD_R = 0.22; // a walker's width in the crowd (the mesh keeps their bodies 0.27 m clear of walls)
@@ -720,7 +721,12 @@ function person(role, x, z, heading = 0, mesh = true) {
         p.x = cx + (dx / dl) * need;
         p.z = cz + (dz / dl) * need;
       }
-      if (veh === own) continue; // stepping into or out of it
+      if (veh === own) {
+        // stepping into or out of it: the body is only open at the doorway. Anywhere else (walking off to
+        // meet someone, coming back to the door) the body is as solid as any other vehicle's.
+        const dw = task.door || door(veh);
+        if (Math.hypot(p.x - dw.x, p.z - dw.z) < 1.0) continue;
+      }
       // the body: a box along its heading, corners rounded by the body's radius
       const yaw = veh.yaw || 0, c = Math.cos(yaw), sn = Math.sin(yaw);
       const rx = p.x - veh.x, rz = p.z - veh.lat;
@@ -1549,6 +1555,21 @@ function person(role, x, z, heading = 0, mesh = true) {
         }
         break;
       }
+      case "react": {
+        // a small thing done back to the player: turn, look, and greet or point (see greetBack / pointTo)
+        task.t += dt;
+        stand(p, dt);
+        const toward = task.t > task.delay && task.tgt ? task.tgt : task.at;
+        p.want = headingOf(toward.x - p.x, toward.z - p.z);
+        p.lookAt = toWorld(task.at.x, task.at.z, 1.6);
+        if (task.t > task.delay) {
+          p.gesture[task.gest] = 1;
+          if (task.pt) p.gesture.at = task.pt;
+          p.talk = task.gest === "point" ? 0.6 : 0;
+        }
+        if (task.t > task.dur) p.tasks.shift();
+        break;
+      }
       case "customer":
         customer(p, task, dt, t);
         break;
@@ -1822,6 +1843,7 @@ function person(role, x, z, heading = 0, mesh = true) {
       task.from = inn;
       task.to = traffic.vehicles.includes(veh) ? door(veh) : { x: p.x, z: pavementOf(veh.road) };
     }
+    task.door = task.to;
     p.x = task.from.x + (task.to.x - task.from.x) * k;
     p.z = task.from.z + (task.to.z - task.from.z) * k;
     p.vx = k < 1 ? (task.to.x - task.from.x) / dur : 0; // legs walk down the step
@@ -1860,12 +1882,36 @@ function person(role, x, z, heading = 0, mesh = true) {
   function knockPose(p) {
     const r = p.rx, t = r.t, sev = r.knock;
     const fl = Math.sin(t * 15 + (p.id ?? 0));
-    let angle, lift = 0;
-    if (sev > 0.5) angle = t < 0.45 ? 1.5 * sm(t / 0.45) : t < 2.0 ? 1.5 : 1.5 * (1 - sm((t - 2.0) / 1.5));
-    else angle = 0.4 * Math.sin(Math.PI * Math.min(1, t / 1.4));
+    const sm01 = (x) => sm(Math.max(0, Math.min(1, x)));
+    if (sev > 0.5) {
+      // down in 0.45 s with the arms out, the legs folding after the trunk; lie; then up the way a person gets up: push up
+      // on the hands, bring the knees under, rise through a crouch, stand
+      const u = t - 2.0;
+      let angle;
+      if (t < 0.45) angle = 1.5 * sm01(t / 0.45);
+      else if (u < 0) angle = 1.5;
+      else if (u < 0.7) angle = 1.5 - 0.55 * sm01(u / 0.7);
+      else if (u < 1.4) angle = 0.95 - 0.6 * sm01((u - 0.7) / 0.7);
+      else angle = 0.35 * (1 - sm01((u - 1.4) / 0.6));
+      const limbs = fallLimbs(Math.min(1, angle / 1.5), p.id ?? 0);
+      if (u >= 0) {
+        // getting up: hands planted then let go, knees drawn up and then straightened, the head up
+        const crouch = sm01(u / 0.9) * (1 - sm01((u - 1.4) / 0.6));
+        limbs.aL = limbs.aR = 1.35 * (1 - sm01((u - 0.7) / 0.9));
+        limbs.eL = limbs.eR = 0.5 * (1 - sm01(u / 0.7));
+        limbs.kL = limbs.kR = 0.9 + 0.7 * crouch;
+        limbs.tL = limbs.tR = 0.5 + 0.5 * crouch;
+        limbs.spine = -0.1 * crouch;
+        limbs.head = 0.3 * (1 - sm01((u - 1) / 0.8));
+        if (u > 1.4) limbs.kL = limbs.kR *= 1 - sm01((u - 1.4) / 0.6);
+        if (u > 1.4) limbs.tL = limbs.tR *= 1 - sm01((u - 1.4) / 0.6);
+      }
+      return { angle, lift: 0, limbs };
+    }
+    const angle = 0.4 * Math.sin(Math.PI * Math.min(1, t / 1.4));
     const air = t < 0.6 ? 1 : Math.max(0, 1 - (t - 0.6) / 0.5);
     const limbs = { spine: 0.05, aL: (1.2 + 0.6 * fl) * air + 0.3, aR: (1.2 - 0.6 * fl) * air + 0.2, eL: 0.4, eR: 0.4, tL: 0.3 * fl * air, tR: -0.3 * fl * air + 0.2, kL: 0.3, kR: 0.4, head: -0.3 * air };
-    return { angle, lift, limbs };
+    return { angle, lift: 0, limbs };
   }
   function reaction(p, dt) {
     const r = p.rx;
@@ -1880,7 +1926,7 @@ function person(role, x, z, heading = 0, mesh = true) {
       p.expr = "surprised";
       p.nod = 0;
       p.talk = 0;
-      if (r.t > (r.knock > 0.5 ? 3.6 : 1.5)) {
+      if (r.t > (r.knock > 0.5 ? 4.2 : 1.5)) {
         if (p.ag != null && nav) nav.teleport(p.ag, p.x, p.z);
         p.rx = null;
       }
@@ -2012,6 +2058,76 @@ function person(role, x, z, heading = 0, mesh = true) {
       }
     }
   }
+  // ---------- small things people do about the player ----------
+  // glance (p.glance, applied each frame in the main loop), step aside for a horn, greet back, point the way.
+  const REACTABLE = new Set(["lane", "goto", "waitClear"]);
+  const canReact = (p) => !p.hidden && !p.sit && !p.rx && !p.hornDodge && REACTABLE.has(p.tasks[0]?.type);
+  let noticeT = 0;
+  let hornOn = false;
+  function noticePlayer(dt, t, e) {
+    if (!e) return;
+    noticeT -= dt;
+    if (noticeT > 0) return;
+    noticeT = 0.4;
+    for (const p of people) {
+      if (p.hidden || p.sit || p.rx || t - (p.noticeAt ?? -99) < 18) continue;
+      if (Math.hypot(p.x - e.x, p.z - e.z) > 3) continue;
+      p.noticeAt = t;
+      if (chance(0.35)) p.glance = { t: range(1, 1.8), at: { x: e.x, z: e.z } };
+    }
+  }
+  // the player leans on the horn: heads turn, someone ahead in the way steps aside, now and then a hand on the hip
+  function hornReact(dt, t, e) {
+    const on = Boolean(e && e.horn);
+    const edge = on && !hornOn;
+    hornOn = on;
+    if (!edge) return;
+    const sp = Math.hypot(e.vx || 0, e.vz || 0);
+    const ux = sp > 0.5 ? e.vx / sp : 0, uz = sp > 0.5 ? e.vz / sp : 0;
+    for (const p of people) {
+      if (p.hidden || p.sit || p.rx) continue;
+      const tt = p.tasks[0]?.type;
+      if (tt === "board" || tt === "alight" || tt === "vanish" || tt === "payDriver") continue;
+      const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz);
+      if (d > 20 || d < 1e-3) continue;
+      if (chance(0.8)) p.glance = { t: range(1.2, 2.2), at: { x: e.x, z: e.z }, g: d < 9 && chance(0.25) ? "hip" : null };
+      const along = dx * ux + dz * uz, lat = -dx * uz + dz * ux;
+      if (sp > 0.5 && canReact(p) && along > 0 && along < 8 && Math.abs(lat) < 1.8) {
+        const side = Math.abs(lat) < 0.1 ? ((p.id ?? 0) % 2 ? 1 : -1) : Math.sign(lat);
+        p.hornDodge = { t: 0.7, vx: -uz * side * 1.8, vz: ux * side * 1.8 };
+      }
+    }
+  }
+  function nearestTalker(wx, wz, maxD = 3.4) {
+    const [sx, sz] = toStreet(wx, wz);
+    let best = null, bd = maxD;
+    for (const p of people) {
+      if (!canReact(p) || p.group === undefined) continue;
+      const d = Math.hypot(p.x - sx, p.z - sz);
+      if (d < bd) { bd = d; best = p; }
+    }
+    return best;
+  }
+  // the player namastes or waves at someone close: most answer in kind
+  function greetBack(wx, wz, code) {
+    if (code !== 1 && code !== 2) return null;
+    const p = nearestTalker(wx, wz, 2.6);
+    if (!p || !chance(0.8)) return null;
+    const [sx, sz] = toStreet(wx, wz);
+    p.tasks.unshift({ type: "react", t: 0, delay: range(0.5, 0.9), dur: 2.4, gest: code === 1 ? "namaste" : "wave", at: { x: sx, z: sz } });
+    stats.greetedBack = (stats.greetedBack || 0) + 1;
+    return p;
+  }
+  // asked the way: face the player, then turn toward (tx, tz) (world) and point
+  function pointTo(p, wx, wz, tx, tz) {
+    const [sx, sz] = toStreet(wx, wz);
+    const [ex, ez] = toStreet(tx, tz);
+    const w0 = local(p.x, p.z);
+    const dl = Math.hypot(tx - w0[0], tz - w0[1]) || 1;
+    const pt = new THREE.Vector3(w0[0] + ((tx - w0[0]) / dl) * 20, 1.35, w0[1] + ((tz - w0[1]) / dl) * 20);
+    p.tasks.unshift({ type: "react", t: 0, delay: 1.2, dur: 5, gest: "point", at: { x: sx, z: sz }, tgt: { x: ex, z: ez }, pt });
+    stats.asked = (stats.asked || 0) + 1;
+  }
   const rectGap = (p, v) => Math.hypot(Math.max(0, Math.abs(p.x - v.x) - v.L / 2), Math.max(0, Math.abs(p.z - v.lat) - v.W / 2));
   function collisions(t, extra) {
     const walkers = people.filter((p) => isWalking(p) && ready(p, t));
@@ -2099,6 +2215,35 @@ function person(role, x, z, heading = 0, mesh = true) {
     for (const p of c.drivers) p.tasks[0].other = c.drivers.find((q) => q !== p) || null;
   }
   const CAR_LIKE = ["hatch", "sedan", "suv", "taxi", "auto", "bus"];
+  // Where to head, from (x, z), to reach (tx, tz) without cutting through vehicle veh's body: straight
+  // there when the line is clear, else round the nearest corner (scripted walks have no navmesh).
+  function routeAround(veh, x, z, tx, tz) {
+    const yaw = veh.yaw || 0, c = Math.cos(yaw), sn = Math.sin(yaw);
+    const loc = (X, Z) => [(X - veh.x) * c - (Z - veh.lat) * sn, (X - veh.x) * sn + (Z - veh.lat) * c];
+    const hit = (a, b, hl, hw) => {
+      let t0 = 0, t1 = 1;
+      for (const [p0, d, h] of [[a[0], b[0] - a[0], hl], [a[1], b[1] - a[1], hw]]) {
+        if (Math.abs(d) < 1e-9) { if (Math.abs(p0) > h) return false; continue; }
+        let u0 = (-h - p0) / d, u1 = (h - p0) / d;
+        if (u0 > u1) [u0, u1] = [u1, u0];
+        t0 = Math.max(t0, u0); t1 = Math.min(t1, u1);
+        if (t0 > t1) return false;
+      }
+      return true;
+    };
+    const A = loc(x, z), B = loc(tx, tz);
+    const hl = (veh.L || 0) / 2, hw = (veh.W || 0) / 2;
+    if (!hit(A, B, hl + 0.2, hw + 0.2)) return [tx, tz];
+    let best = null, bd = 1e9;
+    for (const [su, sw] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const C = [su * (hl + 0.4), sw * (hw + 0.4)];
+      if (hit(A, C, hl + 0.1, hw + 0.1)) continue;
+      const d = Math.hypot(C[0] - A[0], C[1] - A[1]) + Math.hypot(B[0] - C[0], B[1] - C[1]);
+      if (d < bd) { bd = d; best = C; }
+    }
+    if (!best) return [tx, tz];
+    return [veh.x + best[0] * c + best[1] * sn, veh.lat - best[0] * sn + best[1] * c];
+  }
   function argue(p, task, dt, t) {
     const { veh, crash } = task;
     task.t += dt;
@@ -2123,6 +2268,7 @@ function person(role, x, z, heading = 0, mesh = true) {
       inn.x = out.x;
       inn.z = veh.lat - k * veh.W * 0.22;
     }
+    task.door = { x: out.x, z: out.z };
     let sx = out.x;
     const other = task.other;
     if (other && task.n > 1 && crash.a && crash.b) {
@@ -2166,8 +2312,10 @@ function person(role, x, z, heading = 0, mesh = true) {
         if (crash.block && d < 0.15 && !task.arrivedAt) task.arrivedAt = { x: stand.x, z: stand.z };
         const step = Math.min(d, (crash.block ? 1.5 : 1.1) * dt);
         if (d > 0.02) {
-          p.x += ((stand.x - p.x) / d) * step;
-          p.z += ((stand.z - p.z) / d) * step;
+          const [wx, wz] = routeAround(veh, p.x, p.z, stand.x, stand.z);
+          const dd = Math.hypot(wx - p.x, wz - p.z) || 1;
+          p.x += ((wx - p.x) / dd) * step;
+          p.z += ((wz - p.z) / dd) * step;
         }
       }
     } else {
@@ -2187,9 +2335,13 @@ function person(role, x, z, heading = 0, mesh = true) {
         step = 0;
       }
       if (d > 0.02) {
-        p.x += ((aim.x - p.x) / d) * step;
-        p.z += ((aim.z - p.z) / d) * step;
-        if (step > 0) p.want = headingOf(aim.x - p.x, aim.z - p.z);
+        // back to the doorway first (round the body), then in through it
+        const way = aim === inn && Math.hypot(out.x - p.x, out.z - p.z) > 0.9 ? out : aim;
+        const [wx, wz] = routeAround(veh, p.x, p.z, way.x, way.z);
+        const dd = Math.hypot(wx - p.x, wz - p.z) || 1;
+        p.x += ((wx - p.x) / dd) * step;
+        p.z += ((wz - p.z) / dd) * step;
+        if (step > 0) p.want = headingOf(wx - p.x, wz - p.z);
       }
       const dIn = Math.hypot(inn.x - p.x, inn.z - p.z);
       p.lift = (veh.kind === "bus" ? 0.38 : -0.12) * Math.max(0, 1 - dIn / 0.8);
@@ -2959,6 +3111,9 @@ function person(role, x, z, heading = 0, mesh = true) {
     playerBump: null, // set when the player on foot touches someone; main.js reads and clears it
     personOfCollider: (c) => personColliders.get(c && c.handle !== undefined ? c.handle : c) || null,
     knockPerson,
+    nearestTalker,
+    greetBack,
+    pointTo,
     aisle: AISLE,
     counters,
     stops: stopSpots,
@@ -3003,6 +3158,8 @@ function person(role, x, z, heading = 0, mesh = true) {
       }
       collisions(t, extra);
       meetPlayer(dt, t, extra[0]);
+      hornReact(dt, t, extra[0]);
+      noticePlayer(dt, t, extra[0]);
       for (const c of traffic.crashes) if (!c.drivers && !c.done) stepOut(c);
       for (const veh of traffic.vehicles) if (veh.atStop && !veh.unloaded && (veh.kind === "bus" || veh.kind === "auto" || veh.kind === "taxi")) unload(veh);
       // new walkers keep the street busy
@@ -3033,6 +3190,16 @@ function person(role, x, z, heading = 0, mesh = true) {
           }
         }
         // turn toward where they are going (or told to face)
+        if (p.glance && p.glance.t > 0 && !p.sit) {
+          p.glance.t -= dt;
+          if (!p.lookAt || p.tasks[0]?.type !== "react") p.lookAt = toWorld(p.glance.at.x, p.glance.at.z, 1.6);
+          if (p.glance.g) p.gesture[p.glance.g] = 1;
+        }
+        if (p.hornDodge) {
+          const hd = p.hornDodge;
+          if ((hd.t -= dt) > 0 && !p.rx) sideStep(p, hd.vx * dt, hd.vz * dt);
+          else p.hornDodge = null;
+        }
         const sp = Math.hypot(p.vx, p.vz);
         if (sp > 0.2 && !p.sit && p.tasks[0]?.type !== "keeper") p.want = headingOf(p.vx, p.vz);
         const before = p.heading;

@@ -4,13 +4,13 @@ import RAPIER from "/vendor/rapier.es.js";
 import { createDriving } from "/drive.js";
 import { buildWorld } from "/world.js";
 import { buildClearance } from "/clearance.js";
-import { loadLandmarks } from "/landmarks.js";
+import { loadLandmarks, landmarkPoints } from "/landmarks.js";
 import { createMinimap } from "/minimap.js";
 import { loadCharacterKit, loadCrowdBody, loadAvatarBody, loadPolo, makeCharacter } from "/character.js";
 import { vehiclesReady } from "/vehicles.js";
 import { buildBicycle, newRide, stepBike, BICYCLE_KINDS } from "/bicycle.js";
 import { buildDaylight } from "/daylight.js";
-import { newHuman, stepHuman, pushHuman, landHuman, GETUP_TIME } from "/humanphys.js";
+import { newHuman, stepHuman, pushHuman, landHuman, GETUP_TIME, fallLimbs } from "/humanphys.js";
 import { buildMotorcycle, MOTORCYCLE_KINDS, MOTORCYCLE_DESIGNS, makeEngineSound, setMotorcycleNight } from "/motorcycle.js";
 import { buildTraffic } from "/traffic.js";
 import { buildPeople } from "/people.js";
@@ -324,6 +324,7 @@ function updateStreet(dt, pos) {
     const [ax, az] = worldInfo.toLocal(a.group.position.x, a.group.position.z);
     extra.push({ x: ax, z: az, r: a.bikeOn ? 0.7 : 0.35, vx: 0, vz: 0 });
   }
+  extra[0].horn = keys.has("KeyH") && (drive.active || Boolean(riding));
   // (parked bicycles and motorcycles are obstacles in the navmesh, see bikeObstacle)
   const onRoad = crowd.onRoad();
   for (const e of extra) if ((e.z > 8.4 && e.z < 15.4) || (e.z > 19.4 && e.z < 25.6)) onRoad.push({ x: e.x, z: e.z, vx: e.vx, w: e.w ?? (e.r > 0.5 ? 0.9 : 0.7) });
@@ -482,6 +483,54 @@ function greet(code, answering = false, ms = 0) {
     return;
   }
   Object.assign(myGreet, { code, until: now + (ms || (code === 2 ? 2200 : 2600)) });
+  if (!answering && crowd && me.group) crowd.greetBack(me.group.position.x, me.group.position.z, code);
+}
+
+// ---------- Ask the way (Y): walk up to someone, pick a landmark; they point and a pin goes on your map ----------
+const askPoints = landmarkPoints(campus);
+let askBox = null;
+function closeAsk() {
+  if (!askBox) return;
+  askBox.remove();
+  askBox = null;
+  removeEventListener("keydown", askKeys, true);
+}
+function askKeys(e) {
+  if (e.code === "Escape") closeAsk();
+  else if (/^Digit[1-9]$/.test(e.code) && askBox) askBox.children[+e.code.slice(5)]?.click();
+  else return;
+  e.stopImmediatePropagation();
+  e.preventDefault();
+}
+function openAsk() {
+  if (askBox || !me || riding || !crowd || drive.active) return;
+  const mx = me.group.position.x, mz = me.group.position.z;
+  const who = crowd.nearestTalker(mx, mz, 3.4);
+  if (!who) return logLine("Nobody close enough to ask. Walk up to someone first.", true);
+  const list = askPoints.map((l) => ({ ...l, d: Math.hypot(l.x - mx, l.z - mz) })).sort((a, b) => a.d - b.d).slice(0, 9);
+  askBox = document.createElement("div");
+  askBox.style.cssText = "position:fixed;left:50%;bottom:22%;transform:translateX(-50%);background:rgba(18,20,26,.92);color:#fff;font:14px system-ui;padding:10px;border-radius:10px;z-index:50;min-width:260px";
+  const head = document.createElement("div");
+  head.textContent = "Excuse me, how do I get to…  (1-9, Esc)";
+  head.style.cssText = "opacity:.7;margin:0 4px 6px";
+  askBox.append(head);
+  list.forEach((l, i) => {
+    const b = document.createElement("div");
+    b.textContent = `${i + 1}. ${l.name}  ·  ${Math.round(l.d / 10) * 10} m`;
+    b.style.cssText = "padding:5px 8px;border-radius:6px;cursor:pointer";
+    b.onmouseenter = () => (b.style.background = "rgba(255,255,255,.14)");
+    b.onmouseleave = () => (b.style.background = "");
+    b.onclick = () => {
+      closeAsk();
+      crowd.pointTo(who, mx, mz, l.x, l.z);
+      minimap.setWaypoint(l.x, l.z);
+      const dir = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][Math.round(Math.atan2(l.z - mz, l.x - mx) / (Math.PI / 4) + 8) % 8];
+      logLine(`"${l.name}? That way, ${dir}, about ${Math.round(l.d / 10) * 10} m." Pin dropped on your map.`, true);
+    };
+    askBox.append(b);
+  });
+  document.body.append(askBox);
+  addEventListener("keydown", askKeys, true);
 }
 function greetingOf(a, now) {
   const code = a === me ? (now < myGreet.until ? myGreet.code : 0) : a.gest || 0;
@@ -977,6 +1026,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "KeyV") setTalking(true);
   if (e.code === "KeyE" && !e.repeat) toggleRide();
   if (e.code === "KeyT" && !e.repeat) stepTime();
+  if (e.code === "KeyY" && !e.repeat) openAsk();
   if (!e.repeat && (e.code === "Digit1" || e.code === "Digit2" || e.code === "Digit3")) greet(+e.code.slice(5));
 });
 addEventListener("keyup", (e) => {
@@ -1430,6 +1480,9 @@ function stepsOn(bike) {
     // The grips are points on the helmet itself, so the hands and the helmet move as one piece:
     // the helmet goes where the path says and the wrists follow it through the arm IK.
     const rim = (pos, quat, side, out) => out.set(side * 0.155, -0.045, 0.02).applyQuaternion(quat).add(pos); // side +1 is the helmet's left
+    // how a hand holds the rim: palm against the side of the shell, fingers up along it and a little inward, curled
+    // (side +1 is the helmet's left); w fades the hold in as the hand arrives
+    const rimPose = (quat, side, w = 1) => ({ F: new THREE.Vector3(-side * 0.3, 0.92, 0.2).normalize().applyQuaternion(quat), N: new THREE.Vector3(-side, 0, 0).applyQuaternion(quat), curl: [0.5, 0.7, 0.5], w });
     // where it is held above the head before going on: straight above its worn place, a clear gap
     const above = (out) => out.copy(_h.p1).addScaledVector(UPV, 0.16);
     steps.push({
@@ -1442,6 +1495,7 @@ function stepsOn(bike) {
         // the left hand reaches the left side of the rim as it hangs, and takes hold
         P.handL = V().copy(this.from).lerp(rim(_h.pos, _h.quat, 1, V()), ss(Math.min(1, k * 1.15)));
         P.handR = false;
+        P.handOri = { L: rimPose(_h.quat, 1, ss(k)) };
         P.stoop = 0.12 * Math.sin(Math.PI * k);
       },
     });
@@ -1464,6 +1518,7 @@ function stepsOn(bike) {
         // the right hand comes up from the side and takes the other side of the rim
         const w = span(k, 0.25, 0.7);
         P.handR = V().copy(this.fromR).lerp(rim(_h.pos, _h.quat, -1, V()), w);
+        P.handOri = { L: rimPose(_h.quat, 1), R: rimPose(_h.quat, -1, w) };
       },
     });
     steps.push({
@@ -1475,6 +1530,7 @@ function stepsOn(bike) {
         placeHelmet(hung.helmet, _h.pos, _h.q1);
         P.handL = rim(_h.pos, _h.q1, 1, V());
         P.handR = rim(_h.pos, _h.q1, -1, V());
+        P.handOri = { L: rimPose(_h.q1, 1), R: rimPose(_h.q1, -1) };
       },
       end() {
         // on the head: it moves with the head from now on, and the hands let go
@@ -1506,6 +1562,11 @@ function stepsOn(bike) {
           // done: the hands drop forward and down, toward where the bars are
           P[key] = back > 0 ? there.lerp(V().copy(buckle).addScaledVector(_m.fwd, 0.18).addScaledVector(UPV, -0.22).addScaledVector(_m.right, side * 0.14), back) : there;
         }
+        P.handOri = {};
+        for (const [key, side] of [["L", -1], ["R", 1]]) {
+          const F = V().copy(_m.right).multiplyScalar(-side * 0.8).addScaledVector(_m.fwd, 0.3).addScaledVector(UPV, 0.2).normalize();
+          P.handOri[key] = { F, N: V().copy(UPV), curl: [0.4, 0.55, 0.4], w: go * (1 - back) };
+        }
         if (k > 0.5) hung.helmet.strap(true);
       },
     });
@@ -1520,11 +1581,12 @@ function stepsOn(bike) {
       // from wherever the hands are (by the chin after the strap, at the sides otherwise) out to
       // the grips, in front of the body
       for (const [key, grip, from] of [["handL", _m.gripL, this.fromL], ["handR", _m.gripR, this.fromR]]) {
-        const to = V().copy(grip).addScaledVector(_m.back, 0.05);
+        const to = V().copy(grip).addScaledVector(_m.back, 0.05).addScaledVector(_m.up, 0.02); // = where the riding pose holds it
         const ctrl = V().copy(from).lerp(to, 0.5).addScaledVector(_m.fwd, 0.1);
         P[key] = bez(from, ctrl, to, ss(k), V());
       }
       P.stoop = 0.15 * ss(k);
+      P.blendGrip = true; // the wrists turn and the fingers close round the grips as the hands arrive (character.js)
     },
   });
   if (lean0) {
@@ -1576,7 +1638,7 @@ function stepsOn(bike) {
       name: "key", dur: 1.0,
       run(k) {
         const w = span(k, 0, 0.35) * (1 - span(k, 0.7, 1));
-        P.handR = V().copy(_m.gripR).addScaledVector(_m.back, 0.05).lerp(V().copy(_m.key).addScaledVector(_m.back, 0.04).addScaledVector(UPV, 0.02), w);
+        P.handR = V().copy(_m.gripR).addScaledVector(_m.back, 0.05).addScaledVector(_m.up, 0.02).lerp(V().copy(_m.key).addScaledVector(_m.back, 0.04).addScaledVector(UPV, 0.02), w);
         if (k > 0.5 && !this.done) {
           this.done = true;
           setMotorcycleNight(Math.max(daylight.state.night, 0.35)); // dash and headlamp come on with the ignition
@@ -1628,7 +1690,7 @@ function stepsOff(bike) {
       name: "key off", dur: 0.9,
       run(k) {
         const w = span(k, 0, 0.35) * (1 - span(k, 0.7, 1));
-        P.handR = V().copy(_m.gripR).addScaledVector(_m.back, 0.05).lerp(V().copy(_m.key).addScaledVector(_m.back, 0.04).addScaledVector(UPV, 0.02), w);
+        P.handR = V().copy(_m.gripR).addScaledVector(_m.back, 0.05).addScaledVector(_m.up, 0.02).lerp(V().copy(_m.key).addScaledVector(_m.back, 0.04).addScaledVector(UPV, 0.02), w);
         if (k > 0.5 && !this.done) {
           this.done = true;
           engine.stop();
@@ -1790,7 +1852,7 @@ function seqFrame(dt) {
   const step = q.steps[q.i];
   const P = q.P;
   // what holds unless the step says otherwise
-  for (const key of ["handL", "handR", "footL", "footR", "lift", "stoop", "roll"]) delete P[key];
+  for (const key of ["handL", "handR", "footL", "footR", "lift", "stoop", "roll", "blendGrip", "handOri"]) delete P[key];
   P.lean = q.lean;
   P.kick = q.kickK;
   // carried over from the step before, like the lean and the stand (a step that does not set it
@@ -1817,7 +1879,7 @@ function seqFrame(dt) {
     facing: me.group.rotation.y,
     lookAt: null,
     talk: 0,
-    ride: { ..._m, crank: m.spec.motor ? 0.6 : 0, effort: 0, footDown: 0, backing: 0, backDist: 0, posture: m.spec.posture, stand: P.stand, at: _m.at, lift: P.lift || 0, stoop: P.stoop || 0, handL: P.handL, handR: P.handR, footL: P.footL, footR: P.footR },
+    ride: { ..._m, crank: m.spec.motor ? 0.6 : 0, effort: 0, footDown: 0, backing: 0, backDist: 0, posture: m.spec.posture, stand: P.stand, at: _m.at, lift: P.lift || 0, stoop: P.stoop || 0, handL: P.handL, handR: P.handR, blendGrip: P.blendGrip, handOri: P.handOri, footL: P.footL, footR: P.footR },
   });
   hero.model.getObjectByName("LeftHand").getWorldPosition(handNow.L);
   hero.model.getObjectByName("RightHand").getWorldPosition(handNow.R);
@@ -2527,12 +2589,14 @@ function walkFrame(dt, now) {
   if (human.fallen > 0) {
     if (human.fallen < GETUP_TIME && fall.th >= Math.PI / 2 - 0.01 && hero?.getUpSupported) {
       // lying face down, head the way the player faced (the fall tips the body forward about the feet): hands down, push up, knees, one foot forward, stand
-      fall.gu ||= { t: 0, lx: 0, lz: -1, spin0: 0, lead: Math.random() < 0.5 ? -1 : 1, floor: 0, groundAt, fromFeet: true, hStart: 0.124 };
+      fall.gu ||= { t: 0, lx: 0, lz: -1, spin0: 0, lead: Math.random() < 0.5 ? -1 : 1, floor: 0, groundAt, fromFeet: true, hStart: 0.124, limbs: fallLimbs(1) };
       fall.gu.t += dt;
     } else if (human.fallen < 1.4) fall.th = Math.max(0, fall.th - dt * (Math.PI / 2) / 1.2);
     else if (fall.th < Math.PI / 2) {
       if (fall.th === 0) { fall.th = 0.08; fall.w = 0.8; }
       fall.w += (GRAVITY / 0.95) * Math.sin(fall.th) * dt;
+      // the hands, then the chest take the ground: slow down smoothly over the last 0.5 rad instead of stopping dead
+      if (fall.th > 1.1) fall.w = Math.min(fall.w, Math.max(0.3, (Math.PI / 2 - fall.th) * 5));
       fall.th += fall.w * dt;
       if (fall.th >= Math.PI / 2) { fall.th = Math.PI / 2; fall.w = 0; }
     }
@@ -2552,6 +2616,7 @@ function walkFrame(dt, now) {
       leanFwd: human.leanFwd,
       leanSide: human.leanSide,
       down: fall.gu ? 0 : fall.th,
+      limbs: !fall.gu && fall.th > 0.02 ? fallLimbs(fall.th / (Math.PI / 2)) : undefined,
       getUp: fall.gu || undefined,
       stagger: human.stagger > 0 || limp > 0,
       facing: me.group.rotation.y,
