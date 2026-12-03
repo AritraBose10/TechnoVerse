@@ -181,3 +181,17 @@ export async function loadLandmarks({ scene, campus, models = new Map() }) {
 
   return replaced;
 }
+
+/** Named landmarks with their world position (x east, z south): for "ask the way". */
+export function landmarkPoints(campus) {
+  const byId = new Map((campus?.buildings || []).map((b) => [String(b.id), b]));
+  const out = [];
+  for (const { id, name } of KNOWN_LANDMARKS) {
+    const b = byId.get(String(id));
+    if (!b || !b.pts?.length) continue;
+    let x = 0, z = 0;
+    for (const [px, pz] of b.pts) { x += px; z += pz; }
+    out.push({ name, x: x / b.pts.length, z: z / b.pts.length });
+  }
+  return out;
+}
