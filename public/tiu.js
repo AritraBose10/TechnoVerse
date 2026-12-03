@@ -750,36 +750,78 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
   // THE ENTRANCE PORTICO
   // =====================================================================================
   {
-    const { half, depth, height, floor } = PORCH;
-    const W = half * 2;
+    const half = 17; // broad covered foyer from the photographic reference
+    const depth = 11.5;
+    const height = 8.4;
+    const floor = 0.18;
+    const W = px1 - px0;
+    // Batch UVs are in metres. Keep grout, grain and punched holes at furniture scale.
+    const grainRandom=seeded(173);
+    function finishTile(size,metres,roughness,paint,metalness=0) {
+      const tex=picture(size,size,paint);
+      tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+      tex.repeat.set(1/metres,1/metres);
+      return new THREE.MeshStandardMaterial({map:tex,roughness,metalness});
+    }
+    function speckle(g,n,size,opacity){
+      for(let j=0;j<n;j++){
+        g.fillStyle=grainRandom()<.5?'rgba(60,49,38,'+opacity+')':'rgba(255,251,238,'+opacity+')';
+        g.fillRect(grainRandom()*size,grainRandom()*size,1+grainRandom()*2,1);
+      }
+    }
+    const granite=finishTile(512,1.2,.37,(g,w)=>{
+      g.fillStyle='#a69f98';g.fillRect(0,0,w,w);speckle(g,78000,w,.3);
+      g.fillStyle='#34312e';g.fillRect(0,0,8,w);g.fillRect(0,0,w,8);
+    });
+    const limestone=finishTile(512,1.25,.42,(g,w)=>{
+      g.fillStyle='#d9cfbb';g.fillRect(0,0,w,w);speckle(g,35000,w,.09);
+      g.fillStyle='#b3a997';g.fillRect(0,0,1.4,w);g.fillRect(0,0,w,1.4);
+    });
+    const acoustic=finishTile(256,.6,.92,(g,w)=>{
+      g.fillStyle='#eeece6';g.fillRect(0,0,w,w);speckle(g,9000,w,.12);
+      g.strokeStyle='#c6c3b9';g.lineWidth=1.4;g.strokeRect(0,0,w,w);
+    });
+    const walnut=M.wood.clone();walnut.color.set('#846651');walnut.roughness=.57;
+    const oak=M.wood.clone();oak.color.set('#e6cb9d');
+    const laminate=new THREE.MeshStandardMaterial({color:'#eee9dc',roughness:.32});
+    const punched=finishTile(128,.064,.38,(g,w)=>{
+      g.fillStyle='#b6b9b8';g.fillRect(0,0,w,w);
+      for(let y=0;y<w;y+=16) for(let x=0;x<w;x+=16){
+        g.clearRect(x+5,y+5,6,6);
+      }
+    },.63);
+    punched.alphaTest=.5;
     // floor and steps
-    B.box(M.stoneFloor, px0, px1, 0, floor, -depth, 3.0, "-y");
-    B.box(M.stoneFloor, px0, px1, 0, 0.3, 3.0, 3.4, "-y");
-    B.box(M.stoneFloor, px0, px1, 0, 0.15, 3.4, 3.8, "-y");
-    solid(px0, px1, -0.3, floor, -depth, 3.0);
-    solid(px0, px1, -0.3, 0.3, 3.0, 3.4);
-    solid(px0, px1, -0.3, 0.15, 3.4, 3.8);
+    B.box(granite, px0, px1, 0, floor, -depth, 3.8, "-y");
+    B.box(granite, px0, px1, 0, 0.3, 3.8, 4.2, "-y");
+    B.box(granite, px0, px1, 0, 0.15, 4.2, 4.6, "-y");
+    solid(px0, px1, -0.3, floor, -depth, 3.8);
+    solid(px0, px1, -0.3, 0.3, 3.8, 4.2);
+    solid(px0, px1, -0.3, 0.15, 4.2, 4.6);
     // Rectangular lattice recesses are visible beside the entrance at 27 s. This is a
     // procedural surface, not copied photography; the existing solid wall keeps its collision.
+    // Repeating circular relief blocks match the photographed entrance screen.
     const lattice = picture(256, 256, (g, w, h) => {
-      g.fillStyle = "#dfded4";
+      g.fillStyle = "#e5e3da";
       g.fillRect(0, 0, w, h);
-      for (let y = 0; y < h; y += 32)
-        for (let x = 0; x < w; x += 64) {
-          g.fillStyle = "#969b96";
-          g.fillRect(x + 8, y + 6, 48, 22);
-          g.fillStyle = "#404e4d";
-          g.fillRect(x + 10, y + 6, 44, 16);
-          g.fillStyle = "#f0eee3";
-          g.fillRect(x + 8, y + 26, 48, 3);
+      for (let yy = 12; yy < h; yy += 32)
+        for (let xx = 12; xx < w; xx += 32) {
+          g.fillStyle = "#aaa99f";
+          g.beginPath(); g.arc(xx + 1, yy + 2, 11, 0, Math.PI * 2); g.fill();
+          g.fillStyle = "#d4d2c9";
+          g.beginPath(); g.arc(xx, yy, 9, 0, Math.PI * 2); g.fill();
+          g.fillStyle = "#f2f0e8";
+          g.beginPath(); g.arc(xx - 1, yy - 1, 5, 0, Math.PI * 2); g.fill();
         }
     });
     lattice.wrapS = lattice.wrapT = THREE.RepeatWrapping;
-    lattice.repeat.set(1 / 1.2, 1 / 1.2);
-    const latticeMat = new THREE.MeshStandardMaterial({ map: lattice, bumpMap: lattice, bumpScale: 0.025, roughness: 0.8 });
+    lattice.repeat.set(1 / 0.8, 1 / 0.8);
+    const latticeMat = new THREE.MeshStandardMaterial({ map: lattice, bumpMap: lattice, bumpScale: 0.035, roughness: 0.82 });
     const lowH = 4.2;
-    B.box(latticeMat, px0, px1, floor, floor + lowH, -depth, -depth + 0.4);
-    solid(px0, px1, 0, height, -depth - 0.2, -depth + 0.4);
+    B.box(latticeMat, px0, PX - 5.5, floor, floor + lowH, -depth, -depth + 0.4);
+    B.box(latticeMat, PX + 5.5, px1, floor, floor + lowH, -depth, -depth + 0.4);
+    solid(px0, PX - 5.4, 0, height, -depth - 0.2, -depth + 0.4);
+    solid(PX + 5.4, px1, 0, height, -depth - 0.2, -depth + 0.4);
     for (const x of [px0, px1 - 0.4]) {
       B.box(latticeMat, x, x + 0.4, floor, height, -depth, 0);
       solid(x, x + 0.4, 0, height, -depth, 0);
@@ -792,12 +834,16 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       solid(a - 0.1, b + 0.1, 0, height + 1.4, 0, 0.35);
     }
     // glass doors: four leaves with steel pulls
-    const dz = -depth + 0.4;
-    front.quad(M.glassShop, PX - 4.75, PX + 4.75, floor, floor + 3.7, dz + 0.06);
+    const dz = -depth - 0.2;
+    const lobbyDoorZ = -depth + 0.4;
+    front.quad(M.glassShop, PX - 4.75, PX - 3.45, floor, floor + 3.7, dz + 0.06);
+    front.quad(M.glassShop, PX + 3.45, PX + 4.75, floor, floor + 3.7, dz + 0.06);
+    front.quad(M.glassShop, PX - 3.45, PX + 3.45, floor, floor + 0.35, dz + 0.06);
     B.box(M.aluminium, PX - 4.8, PX + 4.8, floor + 3.7, floor + 3.82, dz, dz + 0.14);
-    for (const x of [-4.78, -2.4, 0, 2.4, 4.78]) B.box(M.aluminium, PX + x - 0.04, PX + x + 0.04, floor, floor + 3.7, dz, dz + 0.14);
-    B.box(M.aluminium, PX - 4.8, PX + 4.8, floor + 2.5, floor + 2.56, dz + 0.02, dz + 0.12);
-    for (const x of [-1.25, -1.1, 1.1, 1.25]) B.box(M.aluminium, PX + x - 0.02, PX + x + 0.02, floor + 0.9, floor + 1.9, dz + 0.14, dz + 0.2);
+    for (const x of [-4.78, -3.45, 3.45, 4.78]) B.box(M.aluminium, PX + x - 0.04, PX + x + 0.04, floor, floor + 3.7, dz, dz + 0.14);
+    B.box(M.aluminium, PX - 4.8, PX - 3.45, floor + 2.5, floor + 2.56, dz + 0.02, dz + 0.12);
+    B.box(M.aluminium, PX + 3.45, PX + 4.8, floor + 2.5, floor + 2.56, dz + 0.02, dz + 0.12);
+    for (const x of [-3.25, -3.1, 3.1, 3.25]) B.box(M.aluminium, PX + x - 0.02, PX + x + 0.02, floor + 0.9, floor + 1.9, dz + 0.14, dz + 0.2);
     // name band with the logo at its centre
     const bandH = 1.75;
     const nameTex = picture(Math.round((256 * W) / bandH / 2), 128, (g, w, h) => {
@@ -831,15 +877,15 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       g.fillText("WELCOME TO", 18, 50);
       g.fillText("TECHNO INDIA", 18, 86);
     });
-    for (const x of [-7.2, 7.2]) {
+    for (const x of [-7.1, 7.1]) {
       B.box(M.black, PX + x - 1.75, PX + x + 1.75, height - topH + 0.1, height - 0.1, -depth + 0.4, -depth + 0.47);
-      board(screenTex, 3.3, topH - 0.4, PX + x, height - topH / 2, -depth + 0.48, 0, { emissive: 0.9 });
+      board(screenTex, 3.5, topH - 0.4, PX + x, height - topH / 2, -depth + 0.48, 0, { emissive: 0.9 });
     }
-    // ceiling of dark grey slats, white beams
+    // Reddish timber slats sit between the white concrete beams.
     const slats = picture(64, 64, (g, w, h) => {
       g.fillStyle = "#1c1f21";
       g.fillRect(0, 0, w, h);
-      g.fillStyle = "#3b4144";
+      g.fillStyle = "#70422f";
       for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 10, h);
     });
     slats.wrapS = slats.wrapT = THREE.RepeatWrapping;
@@ -859,10 +905,10 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     G.add(glow);
     // four leaning columns carrying the canopy: feet near the steps, heads further out
     for (const dx of [-8.4, -3.1, 3.1, 8.4]) {
-      const R = 26;
-      const edge = 3.0 - R + Math.sqrt(R * R - dx * dx); // canopy edge at this column
-      const top = new THREE.Vector3(PX + dx, 7.55, edge - 0.75);
-      const foot = new THREE.Vector3(PX + dx * 0.94, floor, edge - 1.75);
+      const R = 30;
+      const edge = 1.5 - R + Math.sqrt(R * R - dx * dx); // canopy edge at this column
+      const top = new THREE.Vector3(PX + dx, 8.25, edge - 0.75);
+      const foot = new THREE.Vector3(PX + dx * 0.97, floor, edge - 1.9);
       const dir = top.clone().sub(foot);
       const len = dir.length();
       const m = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()));
@@ -871,25 +917,133 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       B.box(M.plasterGrey, foot.x - 0.42, foot.x + 0.42, floor, floor + 0.35, foot.z - 0.42, foot.z + 0.42);
       solid(foot.x - 0.4, foot.x + 0.4, 0, 3, foot.z - 0.4, foot.z + 0.6);
     }
-    // reception desk and a wooden table
-    const desk = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 1.1, 32, 1, false, -Math.PI / 2, Math.PI), M.frameWhite);
-    desk.position.set(PX + 6.6, floor + 0.55, -5.2);
-    desk.castShadow = desk.receiveShadow = true;
-    const deskBand = new THREE.Mesh(new THREE.CylinderGeometry(2.33, 2.33, 0.25, 32, 1, true, -Math.PI / 2, Math.PI), M.wood);
-    deskBand.position.set(PX + 6.6, floor + 0.45, -5.2);
-    G.add(desk, deskBand);
-    logoDisc(0.32, PX + 6.6, floor + 0.78, -5.2 + 2.34);
-    solid(PX + 4.3, PX + 8.9, 0, floor + 1.1, -5.3, -2.9);
-    B.box(M.wood, PX - 9.4, PX - 3.4, floor + 0.82, floor + 0.9, -4.25, -2.95);
-    B.box(M.wood, PX - 9.3, PX - 3.5, floor, floor + 0.82, -4.15, -3.05);
-    solid(PX - 9.4, PX - 3.4, 0, floor + 0.9, -4.25, -2.95);
-    for (const x of [-5.6, 5.6]) {
-      B.cyl(M.frameWhite, PX + x, -depth + 1, 0.3, floor, floor + 0.55, 14, true);
-      const plant = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 2), new THREE.MeshStandardMaterial({ color: "#356f31", roughness: 1 }));
-      plant.position.set(PX + x, floor + 1.15, -depth + 1);
-      plant.scale.y = 1.5;
-      plant.castShadow = true;
-      G.add(plant);
+    // Use the approved artwork on the display faces; all distances are in building-local metres.
+    function panel(name,w,h,x,y,z,yaw=0) {
+      const tex=new THREE.TextureLoader().load("/textures/tiu/lobby-"+name+".jpg");
+      tex.colorSpace=THREE.SRGBColorSpace;
+      const mesh=board(tex,w,h,x,y,z,yaw);
+      mesh.material.dispose();
+      mesh.material=new THREE.MeshBasicMaterial({map:tex,toneMapped:false});
+    }
+    const box=(m,x0,x1,y0,y1,z0,z1)=>B.box(m,PX+x0,PX+x1,y0,y1,z0,z1);
+    const barrier=(m,x0,x1,y0,y1,z0,z1)=>{
+      box(m,x0,x1,y0,y1,z0,z1);
+      solid(PX+x0,PX+x1,y0,y1,z0,z1);
+    };
+    const finish=(color,metalness=0)=>new THREE.MeshStandardMaterial({color,metalness,roughness:0.55});
+    const brass=finish(0xb19152,.48), ivory=finish(0xe8dfc7), sari=finish(0xa32031);
+    function form(geometry,material,x,y,z) {
+      const mesh=new THREE.Mesh(geometry,material);
+      mesh.position.set(PX+x,y,z);
+      mesh.castShadow=mesh.receiveShadow=true;
+      G.add(mesh);
+      return mesh;
+    }
+    function oval(material,x,y,z,rx,ry,rz){
+      const mesh=form(new THREE.SphereGeometry(1,18,14),material,x,y,z);
+      mesh.scale.set(rx,ry,rz);
+      return mesh;
+    }
+    function limb(material,a,b,r){
+      const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b);
+      const delta=end.clone().sub(start),mid=start.addScaledVector(delta,.5);
+      const mesh=form(new THREE.CylinderGeometry(r*.8,r,delta.length(),10),material,mid.x,mid.y,mid.z);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+    }
+    // Freestanding Durga and lion on a stepped festival plinth.
+    const sx=-6.8, sz=-8.4;
+    barrier(M.wood,sx-1.5,sx+1.5,floor,.48,sz-.9,sz+.95);
+    box(brass,sx-1.4,sx+1.4,.48,.59,sz-.8,sz+.85);
+    form(new THREE.ConeGeometry(.57,1.3,32),ivory,sx,1.28,sz);
+    oval(sari,sx,1.93,sz,.34,.48,.22);
+    oval(brass,sx,2.58,sz,.22,.28,.19);
+    form(new THREE.ConeGeometry(.24,.48,20),brass,sx,2.98,sz);
+    for(const side of [-1,1]) for(let i=0;i<4;i++){
+      const elbow=[sx+side*(.49+.05*i),2.27-i*.18,sz+.09];
+      const hand=[sx+side*(.68+.075*i),2.83-i*.36,sz+.19];
+      limb(brass,[sx+side*.22,2.22,sz],elbow,.061);
+      limb(brass,elbow,hand,.053);
+      oval(brass,...hand,.068,.082,.055);
+    }
+    oval(brass,sx-.62,.91,sz+.48,.47,.27,.23);
+    oval(M.wood,sx-.91,1.22,sz+.48,.27,.3,.24);
+    oval(brass,sx-.91,1.23,sz+.67,.19,.2,.15);
+    for(const x of [-.86,-.4]) for(const z of [.34,.61]) limb(brass,[sx+x,.62,sz+z],[sx+x,.88,sz+z],.072);
+    // Reception has a curved front, work surface, trim and a separate logo wall.
+    barrier(ivory,4.8,9.2,floor,2.45,-10.65,-10.47);
+    logoDisc(.42,PX+7,1.92,-10.45);
+    for(let i=0;i<18;i++){
+      const angle=(i-8.5)*.075;
+      const matrix=new THREE.Matrix4().makeRotationY(angle);
+      const x=PX+7+3.05*Math.sin(angle),z=-10.45+3.05*Math.cos(angle);
+      for(const [mat,y,w,h,d] of [[ivory,.72,.25,1.08,.42],[M.wood,.66,.25,.21,.44],[M.wood,1.30,.27,.08,.62]]){
+        matrix.setPosition(x,y,z); B.obox(mat,matrix,w,h,d);
+      }
+    }
+    solid(PX+5,PX+9,floor,1.34,-8.3,-7.1);
+    logoDisc(.21,PX+7,.89,-7.14);
+    for(const side of [-1,1]){
+      const x=side*4.98;
+      B.cyl(ivory,PX+x,-10,.26,floor,.65,18,true);
+      for(let i=0;i<10;i++){
+        const angle=i*2.4;
+        const leaf=oval(finish(i%2?0x427445:0x577e39),x+.18*Math.cos(angle),.88+i*.028,-10+.18*Math.sin(angle),.09,.34,.06);
+        leaf.rotation.z=.55*Math.cos(angle);
+      }
+    }
+    const cream=limestone;
+    const lamp=new THREE.MeshBasicMaterial({color:0xfffdf1});
+    barrier(cream,-6,6,0,floor,-29,-depth);
+    box(acoustic,-6,6,3.55,3.7,-29,-depth);
+    for(const side of [-1,1]){
+      const x=side*6;
+      barrier(walnut,x-.09,x+.09,floor,3.55,-29,-depth);
+      box(M.frameWhite,x-.11,x+.11,floor,1.25,-29,-depth);
+      const inside=x-side*.19;
+      const label=side<0?"CIRCULATION SECTION":"CONFERENCE HALL";
+      for(const dz of [-.8,.8]){
+        box(walnut,inside-.09,inside+.09,floor,2.65,-17+dz-.78,-17+dz+.78);
+        box(M.glassDark,inside-.12,inside+.12,1.45,2.13,-17+dz-.22,-17+dz+.22);
+        const handleZ=-17+dz*.24;
+        box(M.aluminium,inside-.17,inside+.17,.98,1.52,handleZ-.025,handleZ+.025);
+      }
+      board(lettering(label,3.35,.45,{color:"#161616",bg:"#ebe8dd",shadow:null}),3.35,.45,PX+inside-side*.13,2.95,-17,-side*Math.PI/2);
+      if(side<0){
+        barrier(M.frameDark,-5.7,-5.32,floor,1.91,-15.1,-14.35);
+        board(lettering("OPAC",.7,.3,{color:"#ffffff",bg:"#31345d"}),.7,.3,PX-5.31,1.72,-14.72,Math.PI/2);
+      }
+      for(const z of [-21,-23.5,-26]) panel("portrait",1.45,1.65,PX+x-side*.14,2.24,z,-side*Math.PI/2);
+    }
+    for(let z=-28;z<-12;z+=1.2){
+      box(M.aluminium,-6,6,3.535,3.55,z,z+.012);
+    }
+    for(let x=-6;x<6;x+=1.2) box(M.aluminium,x,x+.012,3.535,3.55,-29,-depth);
+    for(const z of [-14,-18,-22,-26]) for(const x of [-2.5,2.5]) box(lamp,x-.4,x+.4,3.51,3.535,z-.4,z+.4);
+    for(const z of [-18,-21,-24]){
+      for(let i=0;i<4;i++){
+        const x=-5.35+i*.68;
+        box(punched,x,x+.62,.58,.65,z,z+.52);
+        box(punched,x,x+.62,.65,1.16,z,z+.055);
+        box(M.aluminium,x+.28,x+.34,floor,.58,z+.2,z+.28);
+      }
+      solid(PX-5.35,PX-2.69,floor,1.16,z,z+.52);
+    }
+    box(laminate,3.2,4.5,1.05,1.13,-26,-18);
+    for(let z=-25.8;z<-18;z+=1.8) box(oak,3.35,4.35,floor,1.05,z,z+.18);
+    solid(PX+3.2,PX+4.5,floor,1.13,-26,-18);
+    // Set the dark passage behind the kiosk fronts for a real reveal.
+    for(const [a,b] of [[-6,-1.55],[1.55,6]]) barrier(M.wood,a,b,floor,3.55,-28.15,-28);
+    barrier(M.glassDark,-1.55,1.55,floor,3.55,-29,-28.85);
+    const pink=finish(0xa81d53);
+    for(const [x,body] of [[-3,M.frameDark],[3,pink]]){
+      barrier(body,x-.61,x+.61,floor,2.35,-27.98,-27.16);
+      box(M.black,x-.49,x+.49,.67,1.95,-27.16,-27.11);
+      if(x<0){
+        for(let row=0;row<4;row++) for(let col=0;col<5;col++){
+          B.cyl([brass,sari,ivory][(row+col)%3],PX+x-.36+col*.18,-27.08,.052,.76+row*.29,.95+row*.29,10,true);
+        }
+      }else board(lettering("Instant Print",1.15,.32,{color:"#ffffff",bg:"#a81d53"}),1.15,.32,PX+x,2.13,-27.13);
+      box(M.black,x-.32,x+.32,.35,.48,-27.17,-27.10);
     }
     // the wall above the canopy between the two blocks' window bands is closed by the upper floors (built above)
     places.push({ name: "Main Entrance", x: local(PX, 0)[0], z: local(PX, 0)[1] });
