@@ -56,7 +56,7 @@ const WHEELS = {
   everest: { fx: 1.589, rx: -1.247, R: 0.38 },
   safari: { fx: 1.435, rx: -1.309, R: 0.36 },
   scorpio: { fx: 1.475, rx: -1.269, R: 0.34 },
-  gsrtc: { fx: 2.2, rx: -2.95, R: 0.5 },
+  gsrtc: { fx: 2.95, rx: -2.2, R: 0.5 }, // glb turned 180 degrees about Y on 2026-12-03 (tools/vehicles/flip180.mjs): nose +x like the others
 };
 const lodGeo = {}; // name -> { paint: [geometry], glass: [...], detail: [...] }
 const loaded = {};
