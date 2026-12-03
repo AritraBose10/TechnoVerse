@@ -2215,34 +2215,44 @@ function person(role, x, z, heading = 0, mesh = true) {
     for (const p of c.drivers) p.tasks[0].other = c.drivers.find((q) => q !== p) || null;
   }
   const CAR_LIKE = ["hatch", "sedan", "suv", "taxi", "auto", "bus"];
-  // Where to head, from (x, z), to reach (tx, tz) without cutting through vehicle veh's body: straight
-  // there when the line is clear, else round the nearest corner (scripted walks have no navmesh).
+  // A scripted walk from (x, z) to (tx, tz) that does not cut through a vehicle: straight when clear, otherwise
+  // to the nearest corner of its box (0.4 m off the body) that gets nearer the target. Called every frame, so a
+  // second corner is picked once the first is reached.
   function routeAround(veh, x, z, tx, tz) {
-    const yaw = veh.yaw || 0, c = Math.cos(yaw), sn = Math.sin(yaw);
-    const loc = (X, Z) => [(X - veh.x) * c - (Z - veh.lat) * sn, (X - veh.x) * sn + (Z - veh.lat) * c];
-    const hit = (a, b, hl, hw) => {
+    const L = veh.L || 0, W = veh.W || 0, yaw = veh.yaw || 0, c = Math.cos(yaw), sn = Math.sin(yaw);
+    const toLocalV = (px, pz) => { const rx = px - veh.x, rz = pz - veh.lat; return [rx * c - rz * sn, rx * sn + rz * c]; };
+    const hits = (a, b, m = 0.12) => { // does the segment a -> b (vehicle frame) cross the body box (grown by m)?
+      const hl = L / 2 + m, hw = W / 2 + m;
       let t0 = 0, t1 = 1;
-      for (const [p0, d, h] of [[a[0], b[0] - a[0], hl], [a[1], b[1] - a[1], hw]]) {
-        if (Math.abs(d) < 1e-9) { if (Math.abs(p0) > h) return false; continue; }
-        let u0 = (-h - p0) / d, u1 = (h - p0) / d;
-        if (u0 > u1) [u0, u1] = [u1, u0];
-        t0 = Math.max(t0, u0); t1 = Math.min(t1, u1);
+      for (const k of [0, 1]) {
+        const h = k ? hw : hl, d = b[k] - a[k];
+        if (Math.abs(d) < 1e-9) { if (Math.abs(a[k]) > h) return false; continue; }
+        let n = (-h - a[k]) / d, f = (h - a[k]) / d;
+        if (n > f) [n, f] = [f, n];
+        t0 = Math.max(t0, n);
+        t1 = Math.min(t1, f);
         if (t0 > t1) return false;
       }
       return true;
     };
-    const A = loc(x, z), B = loc(tx, tz);
-    const hl = (veh.L || 0) / 2, hw = (veh.W || 0) / 2;
-    if (!hit(A, B, hl + 0.2, hw + 0.2)) return [tx, tz];
-    let best = null, bd = 1e9;
-    for (const [su, sw] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-      const C = [su * (hl + 0.4), sw * (hw + 0.4)];
-      if (hit(A, C, hl + 0.1, hw + 0.1)) continue;
-      const d = Math.hypot(C[0] - A[0], C[1] - A[1]) + Math.hypot(B[0] - C[0], B[1] - C[1]);
-      if (d < bd) { bd = d; best = C; }
+    const A = toLocalV(x, z), B = toLocalV(tx, tz);
+    if (!hits(A, B)) return [tx, tz];
+    // shortest way over the box's four corners (0.4 m off the body): a small visibility graph, A = 0, B = 5
+    const N = [A, ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([su, sw]) => [su * (L / 2 + 0.4), sw * (W / 2 + 0.4)]), B];
+    const dist = [0, 1e9, 1e9, 1e9, 1e9, 1e9], first = [0, 0, 0, 0, 0, 0], done = [];
+    for (let it = 0; it < 6; it++) {
+      let u = -1;
+      for (let i = 0; i < 6; i++) if (!done[i] && (u < 0 || dist[i] < dist[u])) u = i;
+      done[u] = true;
+      for (let v = 1; v < 6; v++) {
+        if (done[v] || hits(N[u], N[v], 0)) continue;
+        const d = dist[u] + Math.hypot(N[u][0] - N[v][0], N[u][1] - N[v][1]);
+        if (d < dist[v]) { dist[v] = d; first[v] = u === 0 ? v : first[u]; }
+      }
     }
-    if (!best) return [tx, tz];
-    return [veh.x + best[0] * c + best[1] * sn, veh.lat - best[0] * sn + best[1] * c];
+    if (dist[5] >= 1e9) return [tx, tz];
+    const W1 = N[first[5]];
+    return [veh.x + W1[0] * c + W1[1] * sn, veh.lat - W1[0] * sn + W1[1] * c];
   }
   function argue(p, task, dt, t) {
     const { veh, crash } = task;
