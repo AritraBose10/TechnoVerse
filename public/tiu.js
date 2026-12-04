@@ -636,6 +636,23 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     B.box(M.plaster, px0, px0 + 0.3, Y_FRONT, entryTop, ZM, 0);
     solid(px0, px1, PORCH.height + 0.3, entryTop, ZM, 0);
 
+    // ---- side passages flanking the main entrance (from pen marks on the plan) ----
+    const sideDoor = 2.5; // height to floor of side passages
+    const sideW = 2.0; // width of each side passage
+    const sideDepth = 12; // how far into the hall they go
+    // Left passage: stone floor from porch into hall
+    B.box(M.stoneFloor, px0 - sideW - 0.3, px0 - 0.3, 0, 0.3, 0, -sideDepth);
+    B.box(M.plaster, px0 - sideW - 0.3, px0 - 0.3, sideDoor, sideDoor + 0.4, 0, -sideDepth);
+    B.box(M.plaster, px0 - sideW - 0.3, px0 - 0.3 - 0.08, sideDoor, yCeil, 0, 0, "+x");
+    B.box(M.plaster, px0 - 0.3, px0 - 0.3 + 0.08, sideDoor, yCeil, 0, -sideDepth, "+x");
+    solid(px0 - sideW - 0.3, px0 - 0.3, 0, sideDoor, 0, -sideDepth);
+    // Right passage: mirror of left
+    B.box(M.stoneFloor, px1 + 0.3, px1 + sideW + 0.3, 0, 0.3, 0, -sideDepth);
+    B.box(M.plaster, px1 + 0.3, px1 + sideW + 0.3, sideDoor, sideDoor + 0.4, 0, -sideDepth);
+    B.box(M.plaster, px1 + 0.3 - 0.08, px1 + sideW + 0.3, sideDoor, yCeil, 0, 0, "+x");
+    B.box(M.plaster, px1 + 0.3, px1 + 0.3 + 0.08, sideDoor, yCeil, 0, -sideDepth, "+x");
+    solid(px1 + 0.3, px1 + sideW + 0.3, 0, sideDoor, 0, -sideDepth);
+
     // ---- roof terraces of the front bar ----
     B.box(M.roofSlab, XS, px0, Y_FRONT - 0.25, Y_FRONT, ZM, -0.3, "-y");
     B.box(offset(M.turf), XS + 0.5, -10, Y_FRONT, Y_FRONT + 0.03, ZM + 0.4, -0.8, "-y"); // the green terrace
