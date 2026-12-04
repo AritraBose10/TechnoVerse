@@ -32,7 +32,7 @@ const Y_FRONT = 4 * F; // roof of the main block's front bar
 const Y_REAR = 6 * F; // roof of its rear wing
 const Y_TOWER = 9 * F;
 const PX = 12; // centre of the entrance portico along the face
-const PORCH = { half: 15, depth: 9, height: 7.6, floor: 0.45 };
+const PORCH = { left: 13.3, right: 15.3, depth: 9, height: 7.6, floor: 0.45 }; // edges from the final lobby plan (2026-12-05): 1 m off the entrance axis on purpose
 const FENCE_Z = 6.3;
 const BOW = { cx: XN - 10, cz: -10, r: 10 }; // the glass corner: a quarter drum
 
@@ -64,7 +64,77 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
   // Something the player cannot walk through, by its extents.
   function solid(x0, x1, y0, y1, z0, z1) {
     const [wx, wz] = local((x0 + x1) / 2, (z0 + z1) / 2);
-    world.createCollider(RAPIER.ColliderDesc.cuboid(Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, Math.abs(z1 - z0) / 2).setTranslation(wx, (y0 + y1) / 2, wz).setRotation(quat));
+    return world.createCollider(RAPIER.ColliderDesc.cuboid(Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, Math.abs(z1 - z0) / 2).setTranslation(wx, (y0 + y1) / 2, wz).setRotation(quat));
+  }
+  // ---------- doors the player can open (F) ----------
+  // A door is one or two leaves hinged at a jamb. Closed, each leaf has a collider; open, it is removed so
+  // the doorway is free. Locked doors never move (the wall behind them stays solid).
+  const doors = [];
+  const doorMsg = { text: "", until: 0 };
+  const toLocal = (wx, wz) => [(wx - mid[0]) * cosP - (wz - mid[1]) * sinP, (wx - mid[0]) * sinP + (wz - mid[1]) * cosP];
+  function door({ leaves, to, h = 2.1, mat, locked = false, label = "door" }) {
+    const u = { leaves: [], locked, label, goal: 0, cur: 0, cols: [], h, cx: 0, cz: 0 };
+    for (const { hx, hz, dir, len } of leaves) {
+      const pivot = new THREE.Group();
+      pivot.position.set(hx, 0, hz);
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.05), mat);
+      leaf.position.set(len / 2, h / 2, 0);
+      leaf.castShadow = leaf.receiveShadow = true;
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 0.09), M.aluminium);
+      grip.position.set(len - 0.12, 1.0, 0);
+      pivot.add(leaf, grip);
+      G.add(pivot);
+      const a0 = Math.atan2(-dir[1], dir[0]);
+      let d = Math.atan2(-to[1], to[0]) - a0;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      pivot.rotation.y = a0;
+      const ex = hx + dir[0] * len, ez = hz + dir[1] * len;
+      u.leaves.push({ pivot, a0, a1: a0 + d * (95 / 90), box: [Math.min(hx, ex) - 0.06, Math.max(hx, ex) + 0.06, Math.min(hz, ez) - 0.06, Math.max(hz, ez) + 0.06] });
+      u.cx += (hx + ex) / 2 / leaves.length;
+      u.cz += (hz + ez) / 2 / leaves.length;
+    }
+    if (!locked) u.cols = u.leaves.map((l) => solid(l.box[0], l.box[1], 0, h, l.box[2], l.box[3]));
+    doors.push(u);
+    return u;
+  }
+  function nearestDoor(wx, wz) {
+    const [lx, lz] = toLocal(wx, wz);
+    let best = null, bd = 2.4;
+    for (const u of doors) {
+      const d = Math.hypot(u.cx - lx, u.cz - lz);
+      if (d < bd) { bd = d; best = u; }
+    }
+    return best && { u: best, lx, lz };
+  }
+  function useDoor(wx, wz) {
+    const n = nearestDoor(wx, wz);
+    if (!n) return false;
+    const u = n.u;
+    if (u.locked) { doorMsg.text = `${u.label} is locked`; doorMsg.until = performance.now() + 1800; return true; }
+    if (u.goal === 0) {
+      u.goal = 1;
+      for (const c of u.cols) world.removeCollider(c, true);
+      u.cols = [];
+    } else if (Math.hypot(u.cx - n.lx, u.cz - n.lz) < 1.0) {
+      doorMsg.text = "Something is in the way"; doorMsg.until = performance.now() + 1500;
+    } else u.goal = 0;
+    return true;
+  }
+  function doorHint(wx, wz) {
+    if (doorMsg.until > performance.now()) return doorMsg.text;
+    const n = nearestDoor(wx, wz);
+    if (!n) return "";
+    return n.u.locked ? `${n.u.label} · locked` : n.u.goal ? "F to close the door" : "F to open the door";
+  }
+  function updateDoors(dt) {
+    for (const u of doors) {
+      if (u.cur !== u.goal) {
+        u.cur = u.goal ? Math.min(1, u.cur + dt / 0.7) : Math.max(0, u.cur - dt / 0.7);
+        const e = u.cur * u.cur * (3 - 2 * u.cur);
+        for (const l of u.leaves) l.pivot.rotation.y = l.a0 + (l.a1 - l.a0) * e;
+      }
+      if (u.cur === 0 && u.goal === 0 && !u.cols.length && !u.locked) u.cols = u.leaves.map((l) => solid(l.box[0], l.box[1], 0, u.h, l.box[2], l.box[3]));
+    }
   }
   const offset = (mat, k = 2) => Object.assign(mat.clone(), { polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -k });
 
@@ -525,8 +595,8 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
   // =====================================================================================
   // THE MAIN BLOCK (x -45 .. 22)
   // =====================================================================================
-  const px0 = PX - PORCH.half;
-  const px1 = PX + PORCH.half;
+  const px0 = PX - PORCH.left;
+  const px1 = PX + PORCH.right;
   {
     // ---- colonnade south of the portico: columns on the building line, shopfront set back ----
     const ARC = 2.4; // depth of the walkway behind the columns
@@ -582,25 +652,25 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     // canopy: part of a circle 26 m in radius, so it stands 2.3 m further out at the middle
     const R = 26;
     const cz = 3.0 - R;
-    const half = Math.asin(PORCH.half / R);
+    const halfL = Math.asin(PORCH.left / R), halfR = Math.asin(PORCH.right / R);
     for (const [dr, y0, y1] of [[0, yE, yE + 0.5], [0.25, yE + 0.5, yE + 0.95], [0.5, yE + 0.95, yE + 1.4]]) {
-      B.arc(M.plaster, PX, cz, R + dr, -half, half, y0, y1, { segs: 20 });
-      B.ring(M.plaster, PX, cz, R + dr - 0.3, R + dr, -half, half, y0, false, 20);
+      B.arc(M.plaster, PX, cz, R + dr, -halfL, halfR, y0, y1, { segs: 20 });
+      B.ring(M.plaster, PX, cz, R + dr - 0.3, R + dr, -halfL, halfR, y0, false, 20);
     }
-    B.arc(M.plaster, PX, cz, R - 0.3, -half, half, yE, 7.56, { segs: 20, inside: true }); // back of the fascia, seen from the porch
-    B.ring(M.plaster, PX, cz, R - 3.4, R - 0.29, -half, half, 7.55, false, 20); // soffit
-    B.ring(M.plasterGrey, PX, cz, R - 3.2, R + 0.55, -half, half, yE + 1.48, true, 20);
-    B.arc(M.plasterGrey, PX, cz, R + 0.55, -half, half, yE + 1.4, yE + 1.48, { segs: 20 });
+    B.arc(M.plaster, PX, cz, R - 0.3, -halfL, halfR, yE, 7.56, { segs: 20, inside: true }); // back of the fascia, seen from the porch
+    B.ring(M.plaster, PX, cz, R - 3.4, R - 0.29, -halfL, halfR, 7.55, false, 20); // soffit
+    B.ring(M.plasterGrey, PX, cz, R - 3.2, R + 0.55, -halfL, halfR, yE + 1.48, true, 20);
+    B.arc(M.plasterGrey, PX, cz, R + 0.55, -halfL, halfR, yE + 1.4, yE + 1.48, { segs: 20 });
     // its ends return to the wall
     for (const sx of [-1, 1]) {
-      const ex = PX + sx * PORCH.half;
-      const ez = cz + R * Math.cos(half);
+      const ex = sx < 0 ? px0 : px1;
+      const ez = cz + R * Math.cos(sx < 0 ? halfL : halfR);
       B.box(M.plaster, ex - 0.25, ex + 0.25, yE, yE + 1.4, 0, ez + 0.5);
     }
     {
       // dirty streaks down the canopy's face
       const u = rnd();
-      B.arc(streaks, PX, cz, R + 0.512, -half, half, yE + 0.55, yE + 1.4, { segs: 20, u0: u, uScale: 1 / 7, vFit: true });
+      B.arc(streaks, PX, cz, R + 0.512, -halfL, halfR, yE + 0.55, yE + 1.4, { segs: 20, u0: u, uScale: 1 / 7, vFit: true });
     }
 
     // The low ribbon-window wing ends beside the entrance. The settled 12/27/40 s
@@ -635,23 +705,6 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     B.box(M.roofSlab, px0, px1, entryTop - 0.25, entryTop, ZM, 0, "-y");
     B.box(M.plaster, px0, px0 + 0.3, Y_FRONT, entryTop, ZM, 0);
     solid(px0, px1, PORCH.height + 0.3, entryTop, ZM, 0);
-
-    // ---- side passages flanking the main entrance (from pen marks on the plan) ----
-    const sideDoor = 2.5; // height to floor of side passages
-    const sideW = 2.0; // width of each side passage
-    const sideDepth = 12; // how far into the hall they go
-    // Left passage: stone floor from porch into hall
-    B.box(M.stoneFloor, px0 - sideW - 0.3, px0 - 0.3, 0, 0.3, 0, -sideDepth);
-    B.box(M.plaster, px0 - sideW - 0.3, px0 - 0.3, sideDoor, sideDoor + 0.4, 0, -sideDepth);
-    B.box(M.plaster, px0 - sideW - 0.3, px0 - 0.3 - 0.08, sideDoor, yCeil, 0, 0, "+x");
-    B.box(M.plaster, px0 - 0.3, px0 - 0.3 + 0.08, sideDoor, yCeil, 0, -sideDepth, "+x");
-    solid(px0 - sideW - 0.3, px0 - 0.3, 0, sideDoor, 0, -sideDepth);
-    // Right passage: mirror of left
-    B.box(M.stoneFloor, px1 + 0.3, px1 + sideW + 0.3, 0, 0.3, 0, -sideDepth);
-    B.box(M.plaster, px1 + 0.3, px1 + sideW + 0.3, sideDoor, sideDoor + 0.4, 0, -sideDepth);
-    B.box(M.plaster, px1 + 0.3 - 0.08, px1 + sideW + 0.3, sideDoor, yCeil, 0, 0, "+x");
-    B.box(M.plaster, px1 + 0.3, px1 + 0.3 + 0.08, sideDoor, yCeil, 0, -sideDepth, "+x");
-    solid(px1 + 0.3, px1 + sideW + 0.3, 0, sideDoor, 0, -sideDepth);
 
     // ---- roof terraces of the front bar ----
     B.box(M.roofSlab, XS, px0, Y_FRONT - 0.25, Y_FRONT, ZM, -0.3, "-y");
@@ -740,8 +793,8 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
 
     // ---- rear of the main block ----
     const bs = XN - XJ; // where the main block starts along the back face
-    // the lobby's rear corridor (x PX-2..PX+2) leaves the building here: the wall and plinth are open for it
-    const GAP = [XN - (PX + 2), XN - (PX - 2)];
+    // the lobby's hall (x PX-6..PX+6) runs on past the rear wall to z -36.1: the wall and plinth are open for its full width
+    const GAP = [XN - (PX + 6), XN - (PX - 6)];
     back.box(M.plasterGrey, bs, GAP[0], 0, 0.6, 0, 0.06);
     back.box(M.plasterGrey, GAP[1], bs + XJ - XS, 0, 0.6, 0, 0.06);
     windowWall(back, { s0: bs, s1: bs + XJ - XS, y0: 0, levels: 6, pitch: 3.25, w: 1.5, h: 1.5, ac: 0.5, gap: GAP, skip: (i, l) => l === 0 && (i === 4 || i === 12) });
@@ -756,8 +809,8 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       back.box(M.concrete, c - 0.2, c + 1.7, 0, 0.15, 0, 1.1);
     }
     for (const s of [bs + 0.5, bs + 16, bs + 33, bs + 50, bs + 66.5]) rainPipe(back, s, 0, Y_REAR);
-    solid(XS, PX - 2, 0, Y_REAR, ZB, ZB + 0.3); // open for the lobby's rear corridor
-    solid(PX + 2, XJ, 0, Y_REAR, ZB, ZB + 0.3);
+    solid(XS, PX - 6, 0, Y_REAR, ZB, ZB + 0.3); // open for the hall
+    solid(PX + 6, XJ, 0, Y_REAR, ZB, ZB + 0.3);
     // generator set in its acoustic box, and a transformer yard, against the back wall
     B.box(M.concrete, -20, -13, 0, 0.25, ZB - 3.6, ZB - 0.5);
     B.box(offset(M.acp, 1), -19.4, -13.6, 0.25, 2.6, ZB - 3.2, ZB - 0.9);
@@ -848,12 +901,22 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     const latticeMat = new THREE.MeshStandardMaterial({ map: lattice, bumpMap: lattice, bumpScale: 0.035, roughness: 0.82 });
     const lowH = 4.2;
     B.box(latticeMat, px0, PX - 5.5, floor, floor + lowH, -depth, -depth + 0.4);
-    B.box(latticeMat, PX + 5.5, px1, floor, floor + lowH, -depth, -depth + 0.4);
+    // the right-hand stretch has the admissions office let into it (x 11.1..15.1 from the entrance axis)
+    B.box(latticeMat, PX + 5.5, PX + 11.1, floor, floor + lowH, -depth, -depth + 0.4);
+    B.box(latticeMat, PX + 15.1, px1, floor, floor + lowH, -depth, -depth + 0.4);
+    B.box(latticeMat, PX + 11.1, PX + 15.1, 3.4, floor + lowH, -depth, -depth + 0.4);
     solid(px0, PX - 5.4, 0, height, -depth - 0.2, -depth + 0.4);
-    solid(PX + 5.4, px1, 0, height, -depth - 0.2, -depth + 0.4);
+    solid(PX + 5.4, PX + 11.1, 0, height, -depth - 0.2, -depth + 0.4);
+    solid(PX + 15.1, px1, 0, height, -depth - 0.2, -depth + 0.4);
+    solid(PX + 11.1, PX + 15.1, 3.4, height, -depth - 0.2, -depth + 0.4);
+    // the porch's side walls, each with a 3.9 m opening into its wing (passages drawn on the plan)
     for (const x of [px0, px1 - 0.4]) {
-      B.box(latticeMat, x, x + 0.4, floor, height, -depth, 0);
-      solid(x, x + 0.4, 0, height, -depth, 0);
+      for (const [a, b] of [[-depth, -9.5], [-5.6, 0]]) {
+        B.box(latticeMat, x, x + 0.4, floor, height, a, b);
+        solid(x, x + 0.4, 0, height, a, b);
+      }
+      B.box(latticeMat, x, x + 0.4, 2.9, height, -9.5, -5.6);
+      solid(x, x + 0.4, 2.9, height, -9.5, -5.6);
     }
     // Tall lattice-faced strips flank the porch; their width follows the existing portico.
     for (const [a, b] of [[px0 - 1.1, px0], [px1, px1 + 1.1]]) {
@@ -1023,87 +1086,226 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     const cream=limestone;
     const lamp=new THREE.MeshBasicMaterial({color:0xfffdf1});
     const HALL_TOP=3.55+3; // inner hall ceiling height (was 3.55; raised 3 m on 2026-12-04); walls, trim and lamps follow it
-    barrier(cream,-6,6,0,floor,-29,-depth);
-    box(acoustic,-6,6,HALL_TOP,HALL_TOP+.15,-29,-depth);
-    for(const side of [-1,1]){
-      const x=side*6;
-      barrier(walnut,x-.09,x+.09,floor,HALL_TOP,-29,-depth);
-      box(M.frameWhite,x-.11,x+.11,floor,1.25,-29,-depth);
-      const inside=x-side*.19;
-      const label=side<0?"CIRCULATION SECTION":"CONFERENCE HALL";
-      for(const dz of [-.8,.8]){
-        box(walnut,inside-.09,inside+.09,floor,2.65,-17+dz-.78,-17+dz+.78);
-        box(M.glassDark,inside-.12,inside+.12,1.45,2.13,-17+dz-.22,-17+dz+.22);
-        const handleZ=-17+dz*.24;
-        box(M.aluminium,inside-.17,inside+.17,.98,1.52,handleZ-.025,handleZ+.025);
-      }
-      board(lettering(label,3.35,.45,{color:"#161616",bg:"#ebe8dd",shadow:null}),3.35,.45,PX+inside-side*.13,2.95,-17,-side*Math.PI/2);
-      if(side<0){
-        barrier(M.frameDark,-5.7,-5.32,floor,1.91,-15.1,-14.35);
-        board(lettering("OPAC",.7,.3,{color:"#ffffff",bg:"#31345d"}),.7,.3,PX-5.31,1.72,-14.72,Math.PI/2);
-      }
-      for(const z of [-21,-23.5,-26]) panel("portrait",1.45,1.65,PX+x-side*.14,2.24,z,-side*Math.PI/2);
+    const HE=-36.1; // far end of the hall (final plan, 2026-12-05): the rear corridor is gone and the kiosks stand against this wall
+    const TH=.09; // half-thickness of an interior wall
+    const screenM=new THREE.MeshBasicMaterial({color:0x7ad0ff}), ledM=new THREE.MeshBasicMaterial({color:0x4cff6e}), redM=new THREE.MeshBasicMaterial({color:0xff3b30});
+    const roomLight=(x,y,z,power,dist)=>{ const l=new THREE.PointLight("#fff0d2",power,dist,1.6); l.position.set(PX+x,y,z); G.add(l); };
+    // A wall with openings. axis "x": wall at x=c running along z from a to b; axis "z": wall at z=c running along x.
+    // gaps are [from, to, height of the opening]; above an opening the wall carries on as a lintel.
+    function wall(axis,c,a,b,top,mat,gaps=[],y0=floor){
+      const put=(p,q,lo,hi)=>{ if(q-p<.001) return; if(axis==="x") barrier(mat,c-TH,c+TH,lo,hi,p,q); else barrier(mat,p,q,lo,hi,c-TH,c+TH); };
+      let p=a;
+      for(const [g0,g1,gh] of [...gaps].sort((u,v)=>u[0]-v[0])){ put(p,g0,y0,top); put(g0,g1,gh,top); p=g1; }
+      put(p,b,y0,top);
     }
-    for(let z=-28;z<-12;z+=1.2){
-      box(M.aluminium,-6,6,HALL_TOP-.015,HALL_TOP,z,z+.012);
+    function jambs(axis,c,g0,g1,gh){
+      const t=TH+.02;
+      if(axis==="x"){ box(M.frameDark,c-t,c+t,gh,gh+.07,g0-.05,g1+.05); box(M.frameDark,c-t,c+t,floor,gh,g0-.05,g0); box(M.frameDark,c-t,c+t,floor,gh,g1,g1+.05); }
+      else { box(M.frameDark,g0-.05,g1+.05,gh,gh+.07,c-t,c+t); box(M.frameDark,g0-.05,g0,floor,gh,c-t,c+t); box(M.frameDark,g1,g1+.05,floor,gh,c-t,c+t); }
     }
-    for(let x=-6;x<6;x+=1.2) box(M.aluminium,x,x+.012,HALL_TOP-.015,HALL_TOP,-29,-depth);
-    for(const z of [-14,-18,-22,-26]) for(const x of [-2.5,2.5]) box(lamp,x-.4,x+.4,HALL_TOP-.04,HALL_TOP-.015,z-.4,z+.4);
-    for(const z of [-18,-21,-24]){
+    const steelDoor=new THREE.MeshStandardMaterial({color:0x3a4046,metalness:.5,roughness:.5});
+    // ---- the hall: 12 m wide, from the entrance wall (z -11.5) to z -36.1 ----
+    barrier(cream,-6,6,0,floor,HE,-depth);
+    box(acoustic,-6,6,HALL_TOP,HALL_TOP+.15,HE,-depth);
+    const SEM=[-21.8,-17.6,2.65], FMD=[-32.5,-31.3,2.1]; // conference hall double doors and the facility manager's door, both in the right wall
+    wall("x",-6,HE,-depth,HALL_TOP,walnut);
+    wall("x",6,HE,-depth,HALL_TOP,walnut,[SEM,FMD]);
+    wall("z",HE+TH,-6,6,HALL_TOP,walnut);
+    // outside the part that sticks out behind the building: cream plaster skin and a roof slab
+    box(M.plasterCream,-6.2,-6.09,0,HALL_TOP+.3,HE-.1,ZB); box(M.plasterCream,6.09,6.2,0,HALL_TOP+.3,HE-.1,ZB); box(M.plasterCream,-6.2,6.2,0,HALL_TOP+.3,HE-.1,HE);
+    box(M.roofSlab,-6.2,6.2,HALL_TOP+.15,HALL_TOP+.3,HE-.1,ZB);
+    box(M.frameWhite,-6.11,-5.89,floor,1.25,HE,-depth);
+    for(const [a,b] of [[HE,FMD[0]],[FMD[1],SEM[0]],[SEM[1],-depth]]) box(M.frameWhite,5.89,6.11,floor,1.25,a,b);
+    jambs("x",6,...SEM); jambs("x",6,...FMD);
+    // left wall: the Circulation Section doors (painted leaves) ...
+    for(const dz of [-.8,.8]){
+      box(walnut,-5.9,-5.72,floor,2.65,-17+dz-.78,-17+dz+.78);
+      box(M.glassDark,-5.93,-5.69,1.45,2.13,-17+dz-.22,-17+dz+.22);
+      const handleZ=-17+dz*.24;
+      box(M.aluminium,-5.98,-5.64,.98,1.52,handleZ-.025,handleZ+.025);
+    }
+    board(lettering("CIRCULATION SECTION",3.35,.45,{color:"#161616",bg:"#ebe8dd",shadow:null}),3.35,.45,PX-5.68,2.95,-17,Math.PI/2);
+    // ... and the locked server room door at the far end
+    door({leaves:[{hx:PX-5.88,hz:-34.7,dir:[0,1],len:.85},{hx:PX-5.88,hz:-33.0,dir:[0,-1],len:.85}],to:[1,0],h:2.2,mat:steelDoor,locked:true,label:"Server room"});
+    box(M.frameDark,-5.93,-5.84,2.2,2.28,-34.82,-32.88); box(M.frameDark,-5.93,-5.84,floor,2.2,-34.82,-34.7); box(M.frameDark,-5.93,-5.84,floor,2.2,-33.0,-32.88);
+    board(lettering("SERVER ROOM",1.7,.3,{color:"#ffffff",bg:"#3a4046",shadow:null}),1.7,.3,PX-5.84,2.5,-33.85,Math.PI/2);
+    box(M.black,-5.92,-5.84,1.15,1.45,-32.8,-32.64); box(redM,-5.93,-5.92,1.4,1.43,-32.74,-32.7);
+    // right wall: conference hall double doors (they open), facility manager's door (opens), two biometric readers
+    board(lettering("CONFERENCE HALL",3.35,.45,{color:"#161616",bg:"#ebe8dd",shadow:null}),3.35,.45,PX+5.68,2.95,-19.7,-Math.PI/2);
+    door({leaves:[{hx:PX+6,hz:SEM[0],dir:[0,1],len:2.1},{hx:PX+6,hz:SEM[1],dir:[0,-1],len:2.1}],to:[1,0],h:2.65,mat:walnut,label:"Conference hall"});
+    door({leaves:[{hx:PX+6,hz:FMD[0],dir:[0,1],len:1.2}],to:[1,0],h:2.1,mat:walnut,label:"FM office"});
+    board(lettering("FM OFFICE",.9,.22,{color:"#161616",bg:"#ebe8dd",shadow:null}),.9,.22,PX+5.88,2.4,-31.9,-Math.PI/2);
+    for(const z of [-35.08,-34.12]){
+      box(M.black,5.82,5.91,1.2,1.5,z-.09,z+.09);
+      box(screenM,5.8,5.82,1.36,1.45,z-.06,z+.06);
+      box(M.frameDark,5.79,5.82,1.25,1.31,z-.035,z+.035);
+      box(ledM,5.8,5.82,1.46,1.48,z+.05,z+.07);
+    }
+    for(const z of [-21,-23.5,-26]) panel("portrait",1.45,1.65,PX-6+.14,2.24,z,Math.PI/2);
+    for(const z of [-28,-25.5,-23]) panel("portrait",1.45,1.65,PX+6-.14,2.24,z,-Math.PI/2);
+    barrier(M.frameDark,-5.7,-5.32,floor,1.91,-13.835,-13.085);
+    board(lettering("OPAC",.7,.3,{color:"#ffffff",bg:"#31345d"}),.7,.3,PX-5.31,1.72,-13.46,Math.PI/2);
+    for(let z=HE+.1;z<-12;z+=1.2) box(M.aluminium,-6,6,HALL_TOP-.015,HALL_TOP,z,z+.012);
+    for(let x=-6;x<6;x+=1.2) box(M.aluminium,x,x+.012,HALL_TOP-.015,HALL_TOP,HE,-depth);
+    for(const z of [-14,-18,-22,-26,-30,-34]) for(const x of [-2.5,2.5]) box(lamp,x-.4,x+.4,HALL_TOP-.04,HALL_TOP-.015,z-.4,z+.4);
+    // benches: four punched-metal seats a row. faceDir -1 = facing down the hall (-z), +1 = facing +x
+    function bench(cx,cz,ax,faceDir){
+      const L=2.66, T=.52;
       for(let i=0;i<4;i++){
-        const x=-5.35+i*.68;
-        box(punched,x,x+.62,.58,.65,z,z+.52);
-        box(punched,x,x+.62,.65,1.16,z,z+.055);
-        box(M.aluminium,x+.28,x+.34,floor,.58,z+.2,z+.28);
+        const u=-L/2+.02+i*.68;
+        if(ax==="x"){
+          const x=cx+u, z=cz-T/2;
+          box(punched,x,x+.62,.58,.65,z,z+T);
+          box(punched,x,x+.62,.65,1.16,faceDir<0?z+T-.055:z,faceDir<0?z+T:z+.055);
+          box(M.aluminium,x+.28,x+.34,floor,.58,z+.2,z+.28);
+        }else{
+          const z=cz+u, x=cx-T/2;
+          box(punched,x,x+T,.58,.65,z,z+.62);
+          box(punched,faceDir>0?x:x+T-.055,faceDir>0?x+.055:x+T,.65,1.16,z,z+.62);
+          box(M.aluminium,x+.2,x+.28,floor,.58,z+.28,z+.34);
+        }
       }
-      solid(PX-5.35,PX-2.69,floor,1.16,z,z+.52);
+      if(ax==="x") solid(PX+cx-L/2,PX+cx+L/2,floor,1.16,cz-T/2,cz+T/2);
+      else solid(PX+cx-T/2,PX+cx+T/2,floor,1.16,cz-L/2,cz+L/2);
     }
-    box(laminate,3.2,4.5,1.05,1.13,-26,-18);
-    for(let z=-25.8;z<-18;z+=1.8) box(oak,3.35,4.35,floor,1.05,z,z+.18);
-    solid(PX+3.2,PX+4.5,floor,1.13,-26,-18);
-    // Set the dark passage behind the kiosk fronts for a real reveal.
-    for(const [a,b] of [[-6,-2],[2,6]]) barrier(M.wood,a,b,floor,HALL_TOP,-28.15,-28);
-    // ---- rear corridor: the walk continues between the kiosks, through the back wall and 8 m beyond it, to an office door ----
-    {
-      const CE = ZB - 8.3, CT = 3.55; // far end of the outer walls; ceiling underside
-      const wallM = M.plasterCream;
-      barrier(cream,-2,2,0,floor,CE+.3,-29);
-      for(const side of [-1,1]) barrier(wallM,side<0?-2.3:2,side<0?-2:2.3,floor,CT+.15,CE,-28.15);
-      barrier(wallM,-2.3,2.3,floor,CT+.15,CE,CE+.3); // end wall: its face is at z = CE+.3
-      barrier(M.wood,-2,2,CT+.15,HALL_TOP,-28.15,-28); // closes the opening above the corridor mouth, up to the hall ceiling
-      const ez=CE+.3; // the end wall's face
-      box(acoustic,-2.3,2.3,CT-.15,CT,CE,-28.15);
-      box(M.roofSlab,-2.3,2.3,CT,CT+.15,CE,-28.15);
-      for(const z of [-31,-34.2,-37]) box(lamp,-.5,.5,CT-.18,CT-.15,z-.4,z+.4);
-      const glowC=new THREE.PointLight("#fff0d2",6,14,1.6);
-      glowC.position.set(PX,CT-.6,-33.5);
-      G.add(glowC);
-      // small office door on the end wall: dark frame, walnut leaf, steel handle, sign over it
-      box(M.frameDark,-1.05,.07,floor,2.14,ez,ez+.04);
-      box(walnut,-.98,0,floor,2.07,ez+.04,ez+.08);
-      box(M.aluminium,-.2,-.16,1.0,1.12,ez+.08,ez+.11);
-      box(M.aluminium,-.28,-.14,.95,.99,ez+.08,ez+.11);
-      board(lettering("OFFICE",.8,.2,{color:"#161616",bg:"#ebe8dd",shadow:null}),.8,.2,PX-.5,2.4,ez+.045,0);
-      // two small biometric machines on the same wall, to the right of the door
-      const screenM=new THREE.MeshBasicMaterial({color:0x7ad0ff}), ledM=new THREE.MeshBasicMaterial({color:0x4cff6e});
-      for(const x of [.5,1.15]){
-        box(M.black,x-.09,x+.09,1.2,1.5,ez,ez+.06);
-        box(screenM,x-.06,x+.06,1.36,1.45,ez+.06,ez+.065);
-        box(M.frameDark,x-.035,x+.035,1.25,1.31,ez+.06,ez+.07);
-        box(ledM,x+.05,x+.07,1.46,1.48,ez+.06,ez+.065);
-      }
-    }
+    for(const z of [-17.14,-15.24,-13.29]) bench(-3.87,z,"x",-1);
+    for(const z of [-17.14,-15.24,-13.19]) bench(3.87,z,"x",-1);
+    for(const [x,z] of [[-5.17,-28.59],[-3.97,-28.64],[-2.77,-28.64],[-5.12,-24.09],[-3.92,-24.09],[-2.77,-24.09]]) bench(x,z,"z",1);
+    // counter
+    box(laminate,3.2,4.5,1.05,1.13,-28.6,-23);
+    for(let z=-28.4;z<-23.2;z+=1.8) box(oak,3.35,4.35,floor,1.05,z,z+.18);
+    solid(PX+3.2,PX+4.5,floor,1.13,-28.6,-23);
+    // the two kiosks against the end wall
     const pink=finish(0xa81d53);
-    for(const [x,body] of [[-3,M.frameDark],[3,pink]]){
-      barrier(body,x-.61,x+.61,floor,2.35,-27.98,-27.16);
-      box(M.black,x-.49,x+.49,.67,1.95,-27.16,-27.11);
+    const KZ=-35.83;
+    for(const [x,body] of [[-3.96,M.frameDark],[3.96,pink]]){
+      barrier(body,x-.61,x+.61,floor,2.35,KZ,KZ+.82);
+      box(M.black,x-.49,x+.49,.67,1.95,KZ+.82,KZ+.87);
       if(x<0){
         for(let row=0;row<4;row++) for(let col=0;col<5;col++){
-          B.cyl([brass,sari,ivory][(row+col)%3],PX+x-.36+col*.18,-27.08,.052,.76+row*.29,.95+row*.29,10,true);
+          B.cyl([brass,sari,ivory][(row+col)%3],PX+x-.36+col*.18,KZ+.9,.052,.76+row*.29,.95+row*.29,10,true);
         }
-      }else board(lettering("Instant Print",1.15,.32,{color:"#ffffff",bg:"#a81d53"}),1.15,.32,PX+x,2.13,-27.13);
-      box(M.black,x-.32,x+.32,.35,.48,-27.17,-27.10);
+      }else board(lettering("Instant Print",1.15,.32,{color:"#ffffff",bg:"#a81d53"}),1.15,.32,PX+x,2.13,KZ+.85);
+      box(M.black,x-.32,x+.32,.35,.48,KZ+.81,KZ+.88);
     }
+
+    // ---- facility manager's office (x 6.4..10.2, z -34.5..-30.9) ----
+    {
+      const x0=6.09,x1=10.2,z0=-34.5,z1=-30.9,H=3;
+      barrier(cream,x0,x1,0,floor,z0,z1);
+      box(acoustic,x0,x1+.18,H,H+.12,z0-.18,z1+.18);
+      wall("x",x1+TH,z0-.18,z1+.18,H,M.plasterCream);
+      wall("z",z0-TH,x0,x1+.18,H,M.plasterCream);
+      wall("z",z1+TH,x0,x1+.18,H,M.plasterCream);
+      barrier(laminate,8.9,10.0,floor,.77,-33.9,-32.3); // desk
+      barrier(M.frameDark,7.2,7.7,floor,1.6,-34.4,-33.4); // filing cabinet
+      box(punched,8.3,8.8,.45,.52,-33.3,-32.8); box(punched,8.1,8.18,.52,.95,-33.3,-32.8); // chair
+      for(const x of [7.5,9.3]) box(lamp,x-.3,x+.3,H-.03,H,-33.1,-32.5);
+      roomLight(8.2,2.6,-32.7,5,9);
+    }
+
+    // ---- conference hall: 14 x 18 m behind the hall's right wall ----
+    {
+      const x0=6.09,x1=20.2,z0=-30,z1=-12.2,H=4.6;
+      const carpet=finish(0x5b4e45), velvet=finish(0x8e0f24), chairRed=finish(0xa3112b), trim=finish(0xcdbd96);
+      velvet.roughness=.97;
+      barrier(carpet,x0,x1,0,floor,z0,z1);
+      box(acoustic,x0,x1+.18,H,H+.15,z0-.18,z1+.18);
+      wall("x",x1+TH,z0-.18,z1+.18,H,M.plasterCream); // east wall
+      wall("z",z0-TH,x0,x1+.18,H,M.plasterCream); // north (rear) wall
+      wall("z",z1,x0,x1+.18,H,M.plasterCream); // south wall: also the back of the admissions office
+      for(const z of [-27,-22,-17,-14]) for(const x of [9,13,17]) box(lamp,x-.4,x+.4,H-.04,H,z-.4,z+.4);
+      roomLight(10,H-.7,-24,9,18); roomLight(16,H-.7,-17,9,18);
+      // stage: a 3 inch riser in red velvet, the screen on the wall behind it (cut short where the door is), the podium
+      barrier(velvet,6.4,10.1,floor,floor+.076,-26.5,-19.5);
+      box(M.black,x0,x0+.1,.95,3.65,-26.6,-21.8);
+      board(lettering("TECHNO INDIA UNIVERSITY",4.4,2.5,{color:"#1f2a5a",bg:"#f2f2ee",shadow:null}),4.4,2.5,PX+x0+.11,2.3,-24.2,Math.PI/2,{emissive:.3});
+      barrier(walnut,7.3,8.3,floor,floor+.95,-26.7,-25.7);
+      box(walnut,7.22,8.38,floor+.95,floor+1.1,-26.78,-25.62);
+      // registration desk just inside the door (rotated 90 deg in the plan)
+      barrier(laminate,7.2,10.0,floor+.71,floor+.75,-17.7,-16.5);
+      for(const z of [-17.6,-16.6]) for(const x of [7.3,9.9]) box(oak,x-.04,x+.04,floor,floor+.71,z-.04,z+.04);
+      // 260 chairs in two blocks facing the screen: red, with a dark cream border
+      for(const [bz0,bz1] of [[-28.85,-21.95],[-20.45,-13.55]]){
+        for(let r=0;r<10;r++){
+          const x=10.7+r*.9;
+          for(let c=0;c<13;c++){
+            const z=bz0+.03+c*.53;
+            box(trim,x,x+.46,floor+.4,floor+.46,z,z+.5);
+            box(chairRed,x+.03,x+.43,floor+.4,floor+.49,z+.03,z+.47);
+            box(trim,x+.38,x+.46,floor+.46,floor+.96,z,z+.5);
+            box(chairRed,x+.33,x+.4,floor+.52,floor+.9,z+.04,z+.46);
+            box(chairRed,x+.46,x+.49,floor+.52,floor+.9,z+.04,z+.46); // red on the rear face too, inside the same cream border
+            box(M.frameDark,x+.18,x+.26,floor,floor+.4,z+.21,z+.29);
+          }
+        }
+        solid(PX+10.6,PX+19.6,floor,floor+.95,bz0,bz1);
+      }
+    }
+
+    // ---- admissions office: a small room on the porch against the entrance wall (x 11.1..15.1) ----
+    {
+      const x0=11.1,x1=15.1,z0=-12.2,z1=-10.1,H=3.4;
+      barrier(cream,x0,x1,0,floor,z0,-depth); // the porch granite already covers the rest of its floor
+      box(acoustic,x0-.18,x1+.18,H,H+.12,z0,z1+.18);
+      wall("x",x0-TH,z0,z1+.18,H,M.plasterCream);
+      wall("x",x1+TH,z0,z1+.18,H,M.plasterCream);
+      wall("z",z1+TH,x0-.18,x1+.18,H,M.plasterCream,[[12.6,13.6,2.1]]);
+      jambs("z",z1+TH,12.6,13.6,2.1);
+      door({leaves:[{hx:PX+12.6,hz:z1+TH,dir:[1,0],len:1}],to:[0,-1],h:2.1,mat:walnut,label:"Admissions office"});
+      box(M.glassDark,13.75,14.95,1.0,2.2,z1+.18,z1+.22);
+      board(lettering("ADMISSIONS OFFICE",2.3,.4,{color:"#161616",bg:"#ebe8dd",shadow:null}),2.3,.4,PX+13.35,2.7,z1+.19,0);
+      logoDisc(.3,PX+11.6,2.7,z1+.19);
+      barrier(laminate,11.4,14.8,floor,.77,-12.0,-11.4); // counter along the back wall
+      box(punched,12.6,13.1,.45,.52,-11.3,-10.8); box(punched,12.6,13.1,.52,.95,-10.8-.08,-10.8);
+      box(lamp,12.4,13.8,H-.03,H,-11.4,-10.9);
+      roomLight(13.1,H-.5,-11.1,4,7);
+    }
+
+    // ---- the two wings beside the porch: lift lobbies (13.3 x 4.8 m), mirrored about the porch ----
+    function lift(x0){
+      const cx=x0+.75, zf=-10;
+      box(M.frameDark,x0-.08,x0+1.58,floor,2.4,zf,zf+.04);
+      box(M.aluminium,x0,x0+.74,floor,2.28,zf+.04,zf+.07);
+      box(M.aluminium,x0+.76,x0+1.5,floor,2.28,zf+.04,zf+.07);
+      box(M.black,x0+.74,x0+.76,floor,2.28,zf+.04,zf+.075);
+      box(M.black,cx-.2,cx+.2,2.5,2.68,zf,zf+.05);
+      box(redM,cx-.05,cx+.05,2.56,2.62,zf+.05,zf+.055);
+      box(M.frameDark,x0+1.68,x0+1.84,.95,1.45,zf,zf+.05);
+      for(const y of [1.12,1.28]) box(ledM,x0+1.73,x0+1.79,y,y+.06,zf+.05,zf+.055);
+    }
+    function wing(x0,x1,endX,lifts,backGaps,signX){
+      const WH=3.4;
+      barrier(cream,x0,x1,0,floor,-10,-5.2);
+      box(acoustic,Math.min(x0,x1)-.18,Math.max(x0,x1)+.18,WH,WH+.15,-10.18,-5.02);
+      wall("z",-10-TH,x0,x1,WH,M.plasterCream,backGaps); // back wall, face at z -10
+      wall("z",-5.2+TH,x0,x1,WH,M.plasterCream);
+      wall("x",endX,-10.18,-5.02,WH,M.plasterCream);
+      for(const g of backGaps) jambs("z",-10-TH,...g);
+      for(const x of lifts) lift(x);
+      board(lettering("LIFTS",1.2,.3,{color:"#161616",bg:"#ebe8dd",shadow:null}),1.2,.3,PX+signX,2.9,-9.98,0);
+      for(let x=Math.min(x0,x1)+1.6;x<Math.max(x0,x1);x+=3.2) box(lamp,x-.5,x+.5,WH-.03,WH,-8.2,-7.0);
+      roomLight((x0+x1)/2,WH-.6,-7.6,6,12);
+    }
+    wing(-26.7,-13.3,-26.7-TH,[-20.4,-16.3],[[-26.15,-25.15,2.1]],-17.6);
+    wing(15.3,28.7,28.7+TH,[16.8,20.9],[[23.2,24.2,2.1]],19.6);
+    // a room behind each wing's back wall: the maths department (right) and the unmarked door (left)
+    function backRoom(x0,x1,z0,H){
+      const z1=-10.18;
+      barrier(cream,x0,x1,0,floor,z0,z1);
+      box(acoustic,x0-.18,x1+.18,H,H+.12,z0-.18,z1);
+      wall("x",x0-TH,z0-.18,z1,H,M.plasterCream);
+      wall("x",x1+TH,z0-.18,z1,H,M.plasterCream);
+      wall("z",z0-TH,x0-.18,x1+.18,H,M.plasterCream);
+      for(let x=x0+1.2;x<x1;x+=2.4) box(lamp,x-.4,x+.4,H-.03,H,(z0+z1)/2-.3,(z0+z1)/2+.3);
+    }
+    backRoom(21.6,28.6,-17,3.4);
+    box(M.black,22.3,27.9,.95,2.3,-17,-16.95); box(laminate,22.4,27.8,1.0,2.25,-16.95,-16.93); // whiteboard
+    for(const z of [-15.6,-13.9,-12.2]) for(const x of [22.6,24.2,25.8,27.2]) barrier(laminate,x,x+1,floor,.75,z,z+.5);
+    backRoom(-27.6,-22.6,-13.7,3.2);
+    door({leaves:[{hx:PX+23.2,hz:-10-TH,dir:[1,0],len:1}],to:[0,-1],h:2.1,mat:walnut,label:"Maths department"});
+    door({leaves:[{hx:PX-26.15,hz:-10-TH,dir:[1,0],len:1}],to:[0,-1],h:2.1,mat:walnut,label:"Door"});
+    board(lettering("MATHEMATICS DEPARTMENT",2.4,.3,{color:"#161616",bg:"#ebe8dd",shadow:null}),2.4,.3,PX+23.7,2.45,-9.98,0);
     // the wall above the canopy between the two blocks' window bands is closed by the upper floors (built above)
     places.push({ name: "Main Entrance", x: local(PX, 0)[0], z: local(PX, 0)[1] });
   }
@@ -1119,7 +1321,7 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     const apron = offset(M.concrete, 4);
     for (const [x0, x1, z0, z1] of [[-stripEnd, stripEnd, ZB - 6, ZB], [-stripEnd, XS, ZB, 0], [XN, stripEnd, ZB, 0]]) B.quad(apron, [[x0, 0.03, z1], [x1, 0.03, z1], [x1, 0.03, z0], [x0, 0.03, z0]], [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], [0, 1, 0]);
     // raised planting beds behind the railing
-    for (const [a, b] of [[-44, PX - 12.5], [27.5, 33.5]]) {
+    for (const [a, b] of [[-44, PX - 15.8], [29.8, 33.5]]) {
       B.box(M.brickTile, a, b, 0, 0.4, 1.2, 5.2);
       B.box(M.granite, a - 0.04, b + 0.04, 0.4, 0.45, 1.16, 1.4);
       B.box(M.granite, a - 0.04, b + 0.04, 0.4, 0.45, 5.0, 5.24);
@@ -1290,7 +1492,10 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     stripEnd,
     fenceZ: FENCE_Z,
     porchX: PX,
-    beds: [[-44, PX - 12.5], [27.5, 33.5]], // planting beds behind the railing (local x from, to)
+    useDoor, // F near a door: opens/closes it; true if a door was there
+    doorHint, // the prompt to show near a door
+    update: updateDoors, // call each frame with dt
+    beds: [[-44, PX - 15.8], [29.8, 33.5]], // planting beds behind the railing (local x from, to)
     footprint: [[XS - 3.6, 0], [XN, 0], [XN, ZB], [XS - 3.6, ZB]].map(([x, z]) => local(x, z)),
   };
 }

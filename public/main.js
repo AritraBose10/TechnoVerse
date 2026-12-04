@@ -1025,6 +1025,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "Space") e.preventDefault();
   if (e.code === "KeyV") setTalking(true);
   if (e.code === "KeyE" && !e.repeat) toggleRide();
+  if (e.code === "KeyF" && !e.repeat && me?.group) worldInfo.tiu?.useDoor?.(me.group.position.x, me.group.position.z); // F: open or close the nearest door
   if (e.code === "KeyT" && !e.repeat) stepTime();
   if (e.code === "KeyY" && !e.repeat) openAsk();
   if (!e.repeat && (e.code === "Digit1" || e.code === "Digit2" || e.code === "Digit3")) greet(+e.code.slice(5));
@@ -2474,6 +2475,7 @@ function frame() {
       c.mesh.visible = d < CHUNK_RANGE + CHUNK_HALF * 1.4; // the map is 8 km long now: chunks beyond the fog are not drawn at all
     }
   }
+  worldInfo.tiu?.update?.(dt);
   updateRideHint();
   daylight.update(dt / (timeScale || 1), pos);
   look.update(dt, SUN_OFFSET.clone().normalize(), Math.max(0, Math.min(1, 1 - daylight.state.night)));
@@ -2501,6 +2503,7 @@ function updateRideHint() {
     text = r.v < -0.05 ? "Paddling it back · W to stop" : Math.abs(r.v) > 1.5 ? `${kmh} km/h${riding.bike.model.spec.cvt ? "" : " · gear " + r.gearNo} · W throttle · Shift full · S brake · H horn` : "E to get off · W throttle · hold S to back up · H horn";
   } else if (riding) text = riding.r.v < -0.05 ? "Walking it back · W to stop" : Math.abs(riding.r.v) > 1.5 ? "W pedal · S brake · A D steer · Shift sprint" : "E to get off · hold S to back up";
   else if (near) text = `E to ride the ${near.model.label}`;
+  else if (me?.group) text = worldInfo.tiu?.doorHint?.(me.group.position.x, me.group.position.z) || "";
   hint.textContent = text;
   hint.hidden = !text;
   btn.hidden = !(riding || near);
