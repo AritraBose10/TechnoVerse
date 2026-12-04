@@ -859,19 +859,25 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       g.fillStyle='#d9cfbb';g.fillRect(0,0,w,w);speckle(g,35000,w,.09);
       g.fillStyle='#b3a997';g.fillRect(0,0,1.4,w);g.fillRect(0,0,w,1.4);
     });
+    limestone.color.set('#f6e3c0');
     const acoustic=finishTile(256,.6,.92,(g,w)=>{
       g.fillStyle='#eeece6';g.fillRect(0,0,w,w);speckle(g,9000,w,.12);
       g.strokeStyle='#c6c3b9';g.lineWidth=1.4;g.strokeRect(0,0,w,w);
     });
-    const walnut=M.wood.clone();walnut.color.set('#846651');walnut.roughness=.57;
+    const walnut=M.wood.clone();walnut.color.set('#b8895c');walnut.roughness=.5;
     const oak=M.wood.clone();oak.color.set('#e6cb9d');
     const laminate=new THREE.MeshStandardMaterial({color:'#eee9dc',roughness:.32});
+    const steel=finishTile(256,.9,.36,(g,w)=>{
+      g.fillStyle='#b4b2ad';g.fillRect(0,0,w,w);
+      for(let i=0;i<1400;i++){ g.fillStyle=grainRandom()<.5?'rgba(255,255,255,'+(.02+grainRandom()*.04)+')':'rgba(40,38,34,'+(.02+grainRandom()*.04)+')'; g.fillRect(grainRandom()*w,0,1,w); }
+    },.6);
+    const steelDark=steel.clone(); steelDark.color.set('#8a8884');
     const punched=finishTile(128,.064,.38,(g,w)=>{
-      g.fillStyle='#b6b9b8';g.fillRect(0,0,w,w);
+      g.fillStyle='#c9c6bf';g.fillRect(0,0,w,w);
       for(let y=0;y<w;y+=16) for(let x=0;x<w;x+=16){
         g.clearRect(x+5,y+5,6,6);
       }
-    },.63);
+    },.35);
     punched.alphaTest=.5;
     // floor and steps
     B.box(granite, px0, px1, 0, floor, -depth, 3.8, "-y");
@@ -1168,9 +1174,10 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       if(ax==="x") solid(PX+cx-L/2,PX+cx+L/2,floor,1.16,cz-T/2,cz+T/2);
       else solid(PX+cx-T/2,PX+cx+T/2,floor,1.16,cz-L/2,cz+L/2);
     }
-    for(const z of [-17.14,-15.24,-13.29]) bench(-3.87,z,"x",-1);
-    for(const z of [-17.14,-15.24,-13.19]) bench(3.87,z,"x",-1);
+    for(const z of [-17.14,-15.24,-13.29]) bench(-3.87,z,"x",1);
+    for(const z of [-17.14,-15.24,-13.19]) bench(3.87,z,"x",1);
     for(const [x,z] of [[-5.17,-28.59],[-3.97,-28.64],[-2.77,-28.64],[-5.12,-24.09],[-3.92,-24.09],[-2.77,-24.09]]) bench(x,z,"z",1);
+    for(const z of [-15,-21,-27,-33]) roomLight(0,4.2,z,26,20);
     // counter
     box(laminate,3.2,4.5,1.05,1.13,-28.6,-23);
     for(let z=-28.4;z<-23.2;z+=1.8) box(oak,3.35,4.35,floor,1.05,z,z+.18);
@@ -1252,8 +1259,17 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       wall("x",x1+TH,z0,z1+.18,H,M.plasterCream);
       wall("z",z1+TH,x0-.18,x1+.18,H,M.plasterCream,[[12.6,13.6,2.1]]);
       jambs("z",z1+TH,12.6,13.6,2.1);
-      door({leaves:[{hx:PX+12.6,hz:z1+TH,dir:[1,0],len:1}],to:[0,-1],h:2.1,mat:walnut,label:"Admissions office"});
-      box(M.glassDark,13.75,14.95,1.0,2.2,z1+.18,z1+.22);
+      const glassLeaf=new THREE.MeshPhysicalMaterial({color:'#d6e8ea',roughness:.04,metalness:0,transparent:true,opacity:.2,depthWrite:false,envMapIntensity:1.2});
+      const dr=door({leaves:[{hx:PX+12.6,hz:z1+TH,dir:[1,0],len:1}],to:[0,-1],h:2.1,mat:glassLeaf,label:"Admissions office"});
+      {
+        const pv=dr.leaves[0].pivot, fr=(w,h,x,y,d=.06)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),steel); m.position.set(x,y,0); pv.add(m); };
+        fr(.05,2.1,.025,1.05); fr(.05,2.1,.975,1.05); fr(1,.06,.5,.03); fr(1,.12,.5,2.04);
+        const sofT=new THREE.TextureLoader().load("/sof-logo.png"); sofT.colorSpace=THREE.SRGBColorSpace; sofT.anisotropy=4;
+        const sofM=new THREE.MeshBasicMaterial({map:sofT,transparent:true,depthWrite:false});
+        for(const sd of [1,-1]){ const m=new THREE.Mesh(new THREE.PlaneGeometry(.74,.74*190/585),sofM); m.position.set(.5,1.35,sd*.032); if(sd<0) m.rotation.y=Math.PI; pv.add(m); }
+        const bar=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.5,10),steel); bar.position.set(.88,1.05,.06); pv.add(bar);
+      }
+      box(glassLeaf,13.75,14.95,1.0,2.2,z1+.18,z1+.22);
       board(lettering("ADMISSIONS OFFICE",2.3,.4,{color:"#161616",bg:"#ebe8dd",shadow:null}),2.3,.4,PX+13.35,2.7,z1+.19,0);
       logoDisc(.3,PX+11.6,2.7,z1+.19);
       barrier(laminate,11.4,14.8,floor,.77,-12.0,-11.4); // counter along the back wall
@@ -1265,14 +1281,19 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     // ---- the two wings beside the porch: lift lobbies (13.3 x 4.8 m), mirrored about the porch ----
     function lift(x0){
       const cx=x0+.75, zf=-10;
-      box(M.frameDark,x0-.08,x0+1.58,floor,2.4,zf,zf+.04);
-      box(M.aluminium,x0,x0+.74,floor,2.28,zf+.04,zf+.07);
-      box(M.aluminium,x0+.76,x0+1.5,floor,2.28,zf+.04,zf+.07);
-      box(M.black,x0+.74,x0+.76,floor,2.28,zf+.04,zf+.075);
-      box(M.black,cx-.2,cx+.2,2.5,2.68,zf,zf+.05);
+      box(steelDark,x0-.1,x0-.02,floor,2.4,zf,zf+.06); box(steelDark,x0+1.52,x0+1.6,floor,2.4,zf,zf+.06); box(steelDark,x0-.1,x0+1.6,2.3,2.4,zf,zf+.06); // surround
+      box(M.black,x0-.02,x0+1.52,floor,2.3,zf,zf+.02); // shaft opening behind the leaves
+      for(const a of [x0,x0+.77]){
+        box(steel,a,a+.73,floor+.02,2.28,zf+.03,zf+.06);
+        box(steelDark,a+.06,a+.67,floor+.18,2.2,zf+.06,zf+.065); // pressed inset
+        box(steel,a+.08,a+.65,floor+.2,2.18,zf+.065,zf+.07);
+      }
+      box(M.black,x0+.73,x0+.77,floor,2.28,zf+.03,zf+.07); // meeting line
+      box(M.aluminium,x0-.02,x0+1.52,floor,floor+.025,zf-.05,zf+.06); // sill
+      box(M.black,cx-.22,cx+.22,2.5,2.7,zf,zf+.05); // floor indicator
       box(redM,cx-.05,cx+.05,2.56,2.62,zf+.05,zf+.055);
-      box(M.frameDark,x0+1.68,x0+1.84,.95,1.45,zf,zf+.05);
-      for(const y of [1.12,1.28]) box(ledM,x0+1.73,x0+1.79,y,y+.06,zf+.05,zf+.055);
+      box(steel,x0+1.68,x0+1.86,.9,1.5,zf,zf+.03); // call plate
+      for(const y of [1.12,1.28]){ box(M.black,x0+1.72,x0+1.82,y,y+.08,zf+.03,zf+.04); box(ledM,x0+1.75,x0+1.79,y+.03,y+.05,zf+.04,zf+.045); }
     }
     function wing(x0,x1,endX,lifts,backGaps,signX){
       const WH=3.4;
