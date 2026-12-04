@@ -144,19 +144,26 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
   // A plastered wall with rows of windows: real openings with reveals, glass set back in
   // aluminium frames, a projecting sill, and a concrete sunshade over each.
   function windowWall(f, o) {
-    const { s0, s1, y0, levels, fh = F, w = 1.5, h = 1.5, sill = 1.05, pitch = 3.3, margin = 1.4, wall = M.plaster, glass = M.glassDark, frame = M.aluminium, shade = true, ac = 0.3, thick = 0.3, skip } = o;
+    const { s0, s1, y0, levels, fh = F, w = 1.5, h = 1.5, sill = 1.05, pitch = 3.3, margin = 1.4, wall = M.plaster, glass = M.glassDark, frame = M.aluminium, shade = true, ac = 0.3, thick = 0.3, skip, gap } = o;
     const n = Math.max(0, Math.floor((s1 - s0 - 2 * margin - w) / pitch) + 1);
     const start = (s0 + s1) / 2 - ((n - 1) * pitch) / 2 - w / 2;
     for (let l = 0; l < levels; l++) {
       const yl = y0 + l * fh;
       const cols = [];
-      for (let i = 0; i < n; i++) if (!skip || !skip(i, l, n)) cols.push(start + i * pitch);
-      f.box(wall, s0, s1, yl, yl + sill, -thick, 0, "-y+y");
-      f.box(wall, s0, s1, yl + sill + h, yl + fh, -thick, 0, "-y+y");
+      // gap = [s0, s1]: a walk-through opening in the ground-level wall (no wall pieces, no windows)
+      const wbox = (a, b, ya, yb, flags) => {
+        if (gap && l === 0 && b > gap[0] && a < gap[1]) {
+          if (a < gap[0]) f.box(wall, a, gap[0], ya, yb, -thick, 0, flags);
+          if (b > gap[1]) f.box(wall, gap[1], b, ya, yb, -thick, 0, flags);
+        } else f.box(wall, a, b, ya, yb, -thick, 0, flags);
+      };
+      for (let i = 0; i < n; i++) if ((!skip || !skip(i, l, n)) && !(gap && l === 0 && start + i * pitch + w > gap[0] && start + i * pitch < gap[1])) cols.push(start + i * pitch);
+      wbox(s0, s1, yl, yl + sill, "-y+y");
+      wbox(s0, s1, yl + sill + h, yl + fh, "-y+y");
       let prev = s0;
       for (const c of [...cols, s1 + 1]) {
         const end = Math.min(c, s1);
-        if (end > prev) f.box(wall, prev, end, yl + sill, yl + sill + h, -thick, 0);
+        if (end > prev) wbox(prev, end, yl + sill, yl + sill + h);
         prev = c + w;
       }
       for (const c of cols) {
@@ -715,8 +722,11 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
 
     // ---- rear of the main block ----
     const bs = XN - XJ; // where the main block starts along the back face
-    back.box(M.plasterGrey, bs, bs + XJ - XS, 0, 0.6, 0, 0.06);
-    windowWall(back, { s0: bs, s1: bs + XJ - XS, y0: 0, levels: 6, pitch: 3.25, w: 1.5, h: 1.5, ac: 0.5, skip: (i, l) => l === 0 && (i === 4 || i === 12) });
+    // the lobby's rear corridor (x PX-2..PX+2) leaves the building here: the wall and plinth are open for it
+    const GAP = [XN - (PX + 2), XN - (PX - 2)];
+    back.box(M.plasterGrey, bs, GAP[0], 0, 0.6, 0, 0.06);
+    back.box(M.plasterGrey, GAP[1], bs + XJ - XS, 0, 0.6, 0, 0.06);
+    windowWall(back, { s0: bs, s1: bs + XJ - XS, y0: 0, levels: 6, pitch: 3.25, w: 1.5, h: 1.5, ac: 0.5, gap: GAP, skip: (i, l) => l === 0 && (i === 4 || i === 12) });
     for (const i of [4, 12]) {
       // back doors under small concrete canopies
       // placed by the same column rule as the windows
@@ -728,7 +738,8 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       back.box(M.concrete, c - 0.2, c + 1.7, 0, 0.15, 0, 1.1);
     }
     for (const s of [bs + 0.5, bs + 16, bs + 33, bs + 50, bs + 66.5]) rainPipe(back, s, 0, Y_REAR);
-    solid(XS, XJ, 0, Y_REAR, ZB, ZB + 0.3);
+    solid(XS, PX - 2, 0, Y_REAR, ZB, ZB + 0.3); // open for the lobby's rear corridor
+    solid(PX + 2, XJ, 0, Y_REAR, ZB, ZB + 0.3);
     // generator set in its acoustic box, and a transformer yard, against the back wall
     B.box(M.concrete, -20, -13, 0, 0.25, ZB - 3.6, ZB - 0.5);
     B.box(offset(M.acp, 1), -19.4, -13.6, 0.25, 2.6, ZB - 3.2, ZB - 0.9);
@@ -1033,8 +1044,36 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     for(let z=-25.8;z<-18;z+=1.8) box(oak,3.35,4.35,floor,1.05,z,z+.18);
     solid(PX+3.2,PX+4.5,floor,1.13,-26,-18);
     // Set the dark passage behind the kiosk fronts for a real reveal.
-    for(const [a,b] of [[-6,-1.55],[1.55,6]]) barrier(M.wood,a,b,floor,HALL_TOP,-28.15,-28);
-    barrier(M.glassDark,-1.55,1.55,floor,HALL_TOP,-29,-28.85);
+    for(const [a,b] of [[-6,-2],[2,6]]) barrier(M.wood,a,b,floor,HALL_TOP,-28.15,-28);
+    // ---- rear corridor: the walk continues between the kiosks, through the back wall and 8 m beyond it, to an office door ----
+    {
+      const CE = ZB - 8.3, CT = 3.55; // far end of the outer walls; ceiling underside
+      const wallM = M.plasterCream;
+      barrier(cream,-2,2,0,floor,CE+.3,-29);
+      for(const side of [-1,1]) barrier(wallM,side<0?-2.3:2,side<0?-2:2.3,floor,CT+.15,CE,-28.15);
+      barrier(wallM,-2.3,2.3,floor,CT+.15,CE,CE+.3); // end wall: its face is at z = CE+.3
+      const ez=CE+.3; // the end wall's face
+      box(acoustic,-2.3,2.3,CT-.15,CT,CE,-28.15);
+      box(M.roofSlab,-2.3,2.3,CT,CT+.15,CE,-28.15);
+      for(const z of [-31,-34.2,-37]) box(lamp,-.5,.5,CT-.18,CT-.15,z-.4,z+.4);
+      const glowC=new THREE.PointLight("#fff0d2",6,14,1.6);
+      glowC.position.set(PX,CT-.6,-33.5);
+      G.add(glowC);
+      // small office door on the end wall: dark frame, walnut leaf, steel handle, sign over it
+      box(M.frameDark,-1.05,.07,floor,2.14,ez,ez+.04);
+      box(walnut,-.98,0,floor,2.07,ez+.04,ez+.08);
+      box(M.aluminium,-.2,-.16,1.0,1.12,ez+.08,ez+.11);
+      box(M.aluminium,-.28,-.14,.95,.99,ez+.08,ez+.11);
+      board(lettering("OFFICE",.8,.2,{color:"#161616",bg:"#ebe8dd",shadow:null}),.8,.2,PX-.5,2.4,ez+.045,0);
+      // two small biometric machines on the same wall, to the right of the door
+      const screenM=new THREE.MeshBasicMaterial({color:0x7ad0ff}), ledM=new THREE.MeshBasicMaterial({color:0x4cff6e});
+      for(const x of [.5,1.15]){
+        box(M.black,x-.09,x+.09,1.2,1.5,ez,ez+.06);
+        box(screenM,x-.06,x+.06,1.36,1.45,ez+.06,ez+.065);
+        box(M.frameDark,x-.035,x+.035,1.25,1.31,ez+.06,ez+.07);
+        box(ledM,x+.05,x+.07,1.46,1.48,ez+.06,ez+.065);
+      }
+    }
     const pink=finish(0xa81d53);
     for(const [x,body] of [[-3,M.frameDark],[3,pink]]){
       barrier(body,x-.61,x+.61,floor,2.35,-27.98,-27.16);
