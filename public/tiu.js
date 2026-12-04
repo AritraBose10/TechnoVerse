@@ -32,7 +32,7 @@ const Y_FRONT = 4 * F; // roof of the main block's front bar
 const Y_REAR = 6 * F; // roof of its rear wing
 const Y_TOWER = 9 * F;
 const PX = 12; // centre of the entrance portico along the face
-const PORCH = { half: 10, depth: 9, height: 7.6, floor: 0.45 };
+const PORCH = { half: 15, depth: 9, height: 7.6, floor: 0.45 };
 const FENCE_Z = 6.3;
 const BOW = { cx: XN - 10, cz: -10, r: 10 }; // the glass corner: a quarter drum
 
