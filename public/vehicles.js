@@ -33,6 +33,28 @@ const MODELS = {
     lamps: [{ x: -1.219, y: 0.566, z: 0.547, w: 0.12, h: 0.083 }] },
   scorpion: { kind: "suv", file: "scorpio_n", kit: true, near: true, k: 1, wr: 0.379, L: 4.662, W: 1.917, H: 1.857, wb: 2.75 },
 };
+// Exhaust: fuel decides how it smokes (exhaust.js): petrol is almost invisible once warm, diesel blows soot when it accelerates,
+// cng is clean. Taxis run diesel whatever the body. `ex` = { z: tailpipe offset as a fraction of body width (+ = driver/offside, like the doors), y, dx from the bumper, big, rate, size }.
+// Positions are estimates against the model length (rear bumper at -L/2); nudge z/y/dx by eye on the model if a pipe looks off.
+const FUEL_OF = { fortuner15: "diesel", everest: "diesel", safari: "diesel", scorpio: "diesel", scorpion: "diesel", gsrtc: "diesel", tuktuk: "cng" };
+const EX = {
+  gsrtc: { z: 0.35, y: 0.5, dx: 0.35, big: true, rate: 1.6, size: 0.26 },
+  tuktuk: { z: -0.3, y: 0.28, dx: 0.12, rate: 0.8, size: 0.1 },
+  fortuner15: { z: 0.28, y: 0.3, dx: 0.1, size: 0.15 },
+  everest: { z: 0.28, y: 0.3, dx: 0.1, size: 0.15 },
+  safari: { z: 0.28, y: 0.3, dx: 0.1, size: 0.15 },
+  scorpio: { z: 0.28, y: 0.32, dx: 0.1, size: 0.15 },
+  scorpion: { z: 0.28, y: 0.32, dx: 0.1, size: 0.15 },
+};
+function exhaustSpec(name, m, kind) {
+  const e = EX[name] || { z: 0.3, y: 0.24, dx: 0.06, size: 0.11 };
+  const z = e.z * m.W; // e.z is a fraction of the body width from the centre line
+  return {
+    fuel: kind === "taxi" ? "diesel" : FUEL_OF[name] || "petrol",
+    pipes: [new THREE.Vector3(-m.L / 2 + e.dx, e.y, z)],
+    big: !!e.big, rate: e.rate ?? 1, size: e.size,
+  };
+}
 const PICK = {
   hatch: ["micra", "altok10", "alto800", "altoworks", "m800", "baleno", "micra", "alto800"],
   sedan: ["sx4", "dzire", "baleno", "dzire"],
@@ -491,6 +513,7 @@ export function makeRealCar(kind, color, rnd = Math.random) {
     setLod,
     occupants,
     door,
+    exhaust: exhaustSpec(name, m, kind),
   };
   return g;
 }

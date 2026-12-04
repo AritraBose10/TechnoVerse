@@ -5,6 +5,7 @@
 // Frames used below: the car's own frame has the nose on +x, up on +y and the right-hand side on +z (the driver sits
 // on the right: India). A car's world heading is mesh.rotation.y = psi, so its nose points along (cos psi, 0, -sin psi).
 // The hero's own heading (me.group.rotation.y) is psi - PI/2, because the character looks along its local -z.
+import { exhaustFeed } from "/exhaust.js";
 import { vehiclesReady, makeRealCar } from "/vehicles.js";
 import { createCarHud } from "/carhud.js";
 import { createCarSound } from "/carsound.js";
@@ -1037,6 +1038,8 @@ export function createDriving(ctx) {
     u.indL.emissiveIntensity = S.blinkOn && (S.ind < 0 || S.hazard) ? 2.8 : 0;
     u.indR.emissiveIntensity = S.blinkOn && (S.ind > 0 || S.hazard) ? 2.8 : 0;
     u.tail.emissiveIntensity = car.brakeLit ? 2.6 : 0.3 + (S.lights ? 0.9 : 0);
+    // exhaust: load from throttle and rpm; nothing while the engine is off, cranking or stalled
+    exhaustFeed(car.mesh, S.v, dt, { running: S.engine === "running", load: Math.min(1, S.thr * (0.35 + 0.65 * S.rpm / REDLINE) + 0.08) });
     car.lamps.emissiveIntensity = S.lights ? (S.lights === 2 ? 3 : 1.8) : 0;
     if (headlight.parent !== car.mesh) {
       car.mesh.add(headlight, headlight.target);

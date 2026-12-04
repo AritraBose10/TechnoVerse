@@ -16,6 +16,7 @@
 //   - Anyone walking on the carriageway (the player included) is an obstacle: traffic brakes for
 //     them, so people can cross at the gap in the median.
 // Positions are in the street's own frame ("local"): x along the street, z across it.
+import { exhaustFeed, setSmokeLight } from "/exhaust.js";
 import * as THREE from "three";
 import { setVehicleNight } from "/street.js";
 import { preloadVehicles, makeRealCar, vehiclesReady } from "/vehicles.js";
@@ -766,6 +767,8 @@ export function buildTraffic({ scene, world, RAPIER, local, phi, kitLoading, qua
     }
     if (u.live && u.cyclist && dt > 0 && (!eye || Math.hypot(veh.x - eye[0], veh.lat - eye[1]) < 70)) liveRider(veh, dt);
     u.tail.emissiveIntensity = veh.brake ? 2.6 : 0.3 + night * 0.9;
+    // exhaust: a running engine smokes with its load; a crashed car steams; parked cars are silent (see exhaust.js)
+    if (u.exhaust && veh.state !== "parked") exhaustFeed(veh.mesh, veh.v, dt, veh.state === "crash" ? { crash: true } : undefined);
     const blink = Math.sin(t * 9.4) > 0 ? 2.8 : 0;
     u.indL.emissiveIntensity = veh.ind < 0 || veh.hazard ? blink : 0;
     u.indR.emissiveIntensity = veh.ind > 0 || veh.hazard ? blink : 0;
@@ -873,6 +876,7 @@ export function buildTraffic({ scene, world, RAPIER, local, phi, kitLoading, qua
     /** k: 0 by day .. 1 at night (lamps on). flow: traffic for the hour, 1 = normal daytime. */
     setTime(k, flow = 1) {
       night = k;
+      setSmokeLight(1 - k);
       busy = flow;
       setMotorcycleNight(k);
       setVehicleNight(k);
