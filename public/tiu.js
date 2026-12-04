@@ -993,11 +993,12 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     }
     const cream=limestone;
     const lamp=new THREE.MeshBasicMaterial({color:0xfffdf1});
+    const HALL_TOP=3.55+3; // inner hall ceiling height (was 3.55; raised 3 m on 2026-12-04); walls, trim and lamps follow it
     barrier(cream,-6,6,0,floor,-29,-depth);
-    box(acoustic,-6,6,3.55,3.7,-29,-depth);
+    box(acoustic,-6,6,HALL_TOP,HALL_TOP+.15,-29,-depth);
     for(const side of [-1,1]){
       const x=side*6;
-      barrier(walnut,x-.09,x+.09,floor,3.55,-29,-depth);
+      barrier(walnut,x-.09,x+.09,floor,HALL_TOP,-29,-depth);
       box(M.frameWhite,x-.11,x+.11,floor,1.25,-29,-depth);
       const inside=x-side*.19;
       const label=side<0?"CIRCULATION SECTION":"CONFERENCE HALL";
@@ -1015,10 +1016,10 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       for(const z of [-21,-23.5,-26]) panel("portrait",1.45,1.65,PX+x-side*.14,2.24,z,-side*Math.PI/2);
     }
     for(let z=-28;z<-12;z+=1.2){
-      box(M.aluminium,-6,6,3.535,3.55,z,z+.012);
+      box(M.aluminium,-6,6,HALL_TOP-.015,HALL_TOP,z,z+.012);
     }
-    for(let x=-6;x<6;x+=1.2) box(M.aluminium,x,x+.012,3.535,3.55,-29,-depth);
-    for(const z of [-14,-18,-22,-26]) for(const x of [-2.5,2.5]) box(lamp,x-.4,x+.4,3.51,3.535,z-.4,z+.4);
+    for(let x=-6;x<6;x+=1.2) box(M.aluminium,x,x+.012,HALL_TOP-.015,HALL_TOP,-29,-depth);
+    for(const z of [-14,-18,-22,-26]) for(const x of [-2.5,2.5]) box(lamp,x-.4,x+.4,HALL_TOP-.04,HALL_TOP-.015,z-.4,z+.4);
     for(const z of [-18,-21,-24]){
       for(let i=0;i<4;i++){
         const x=-5.35+i*.68;
@@ -1032,8 +1033,8 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     for(let z=-25.8;z<-18;z+=1.8) box(oak,3.35,4.35,floor,1.05,z,z+.18);
     solid(PX+3.2,PX+4.5,floor,1.13,-26,-18);
     // Set the dark passage behind the kiosk fronts for a real reveal.
-    for(const [a,b] of [[-6,-1.55],[1.55,6]]) barrier(M.wood,a,b,floor,3.55,-28.15,-28);
-    barrier(M.glassDark,-1.55,1.55,floor,3.55,-29,-28.85);
+    for(const [a,b] of [[-6,-1.55],[1.55,6]]) barrier(M.wood,a,b,floor,HALL_TOP,-28.15,-28);
+    barrier(M.glassDark,-1.55,1.55,floor,HALL_TOP,-29,-28.85);
     const pink=finish(0xa81d53);
     for(const [x,body] of [[-3,M.frameDark],[3,pink]]){
       barrier(body,x-.61,x+.61,floor,2.35,-27.98,-27.16);
