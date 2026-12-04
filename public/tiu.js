@@ -60,6 +60,7 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
   const sinP = Math.sin(phi);
   const local = (x, z) => [mid[0] + x * cosP + z * sinP, mid[1] - x * sinP + z * cosP];
   const quat = { x: 0, y: Math.sin(phi / 2), z: 0, w: Math.cos(phi / 2) };
+  if (typeof window !== "undefined") window.__tiuLocal = local; // test hook: building coordinates -> world, used by tools/shots.mjs
   // Something the player cannot walk through, by its extents.
   function solid(x0, x1, y0, y1, z0, z1) {
     const [wx, wz] = local((x0 + x1) / 2, (z0 + z1) / 2);
@@ -1052,6 +1053,7 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       barrier(cream,-2,2,0,floor,CE+.3,-29);
       for(const side of [-1,1]) barrier(wallM,side<0?-2.3:2,side<0?-2:2.3,floor,CT+.15,CE,-28.15);
       barrier(wallM,-2.3,2.3,floor,CT+.15,CE,CE+.3); // end wall: its face is at z = CE+.3
+      barrier(M.wood,-2,2,CT+.15,HALL_TOP,-28.15,-28); // closes the opening above the corridor mouth, up to the hall ceiling
       const ez=CE+.3; // the end wall's face
       box(acoustic,-2.3,2.3,CT-.15,CT,CE,-28.15);
       box(M.roofSlab,-2.3,2.3,CT,CT+.15,CE,-28.15);

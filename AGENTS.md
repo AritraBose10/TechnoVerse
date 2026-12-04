@@ -81,6 +81,12 @@ Three skills live in `.claude/skills/` and apply to every session in this repo, 
    dialogue, moderation, STT/TTS, embeddings) goes through Captain's OmniRoute gateway via
    `server.js`, key in `.env`, never in the browser. Dormant until such a feature exists.
 
+4. **Look before you guess (geometry changes):** `node tools/shots.mjs [spot ...]` boots the world headless and
+   saves ~960 px JPEGs of named spots to `tools/smoke-out/shots/` (about 1k tokens each to view; first run ~3 min,
+   `SMOKE_CHROME=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` in the cloud). Spots are in `SPOTS` in the
+   script (lobby, corridor, rear of the building); a custom one is `name=x,y,z,lookX,lookY,lookZ` in the building
+   frame. Software GL: geometry only, nothing about frame rate or smoke in motion.
+
 Order of use on a task: graphify to find the code, ponytail to decide the change, omniroute only if
 the change calls a model.
 
