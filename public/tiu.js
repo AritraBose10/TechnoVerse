@@ -946,6 +946,11 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     front.quad(M.glassShop, PX - 4.75, PX - GATE, floor, floor + GLASS_H, dz + 0.06);
     front.quad(M.glassShop, PX + GATE, PX + 4.75, floor, floor + GLASS_H, dz + 0.06);
     front.quad(M.glassShop, PX - GATE, PX + GATE, floor + GATE_H, floor + GLASS_H, dz + 0.06);
+    // the same glass again facing the hall, so it is black from inside as well (single-sided quads vanish from behind)
+    for (const [a, b, y0] of [[PX - 4.75, PX - GATE, floor], [PX + GATE, PX + 4.75, floor], [PX - GATE, PX + GATE, floor + GATE_H]]) {
+      const y1 = floor + GLASS_H, z = dz + 0.06;
+      B.quad(M.glassShop, [[a, y0, z], [b, y0, z], [b, y1, z], [a, y1, z]], [[a, y0], [b, y0], [b, y1], [a, y1]], [0, 0, -1]);
+    }
     B.box(M.aluminium, PX - 4.8, PX + 4.8, floor + GLASS_H, floor + GLASS_H + 0.12, dz, dz + 0.14);
     // vertical grey mullions; the two at the gate are the heavier jambs
     for (const x of [-4.78, -3.58, -2.39, 2.39, 3.58, 4.78]) B.box(M.aluminium, PX + x - 0.04, PX + x + 0.04, floor, floor + GLASS_H, dz, dz + 0.14);
