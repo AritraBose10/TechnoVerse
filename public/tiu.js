@@ -879,6 +879,14 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       }
     },.35);
     punched.alphaTest=.5;
+    // bench backrests: round perforations big enough to read at walking distance (staggered, 10 cm repeat)
+    const punchedBack=finishTile(128,.1,.38,(g,w)=>{
+      g.fillStyle='#c9c6bf';g.fillRect(0,0,w,w);
+      g.globalCompositeOperation='destination-out';
+      for(const [cx,cy] of [[w*.25,w*.25],[w*.75,w*.75]]){ g.beginPath(); g.arc(cx,cy,w*.15,0,Math.PI*2); g.fill(); }
+      g.globalCompositeOperation='source-over';
+    },.35);
+    punchedBack.alphaTest=.5; punchedBack.side=THREE.DoubleSide;
     // floor and steps
     B.box(granite, px0, px1, 0, floor, -depth, 3.8, "-y");
     B.box(granite, px0, px1, 0, 0.3, 3.8, 4.2, "-y");
@@ -931,17 +939,25 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       B.box(M.plaster, b, b + 0.1, floor, height + 1.4, 0, 0.35);
       solid(a - 0.1, b + 0.1, 0, height + 1.4, 0, 0.35);
     }
-    // glass doors: four leaves with steel pulls
+    // entrance wall: black glass in a grey grid, with one small gate opening (2.4 m wide, 2.6 m high) in the middle
     const dz = -depth - 0.2;
     const lobbyDoorZ = -depth + 0.4;
-    front.quad(M.glassShop, PX - 4.75, PX - 3.45, floor, floor + 3.7, dz + 0.06);
-    front.quad(M.glassShop, PX + 3.45, PX + 4.75, floor, floor + 3.7, dz + 0.06);
-    front.quad(M.glassShop, PX - 3.45, PX + 3.45, floor, floor + 0.35, dz + 0.06);
-    B.box(M.aluminium, PX - 4.8, PX + 4.8, floor + 3.7, floor + 3.82, dz, dz + 0.14);
-    for (const x of [-4.78, -3.45, 3.45, 4.78]) B.box(M.aluminium, PX + x - 0.04, PX + x + 0.04, floor, floor + 3.7, dz, dz + 0.14);
-    B.box(M.aluminium, PX - 4.8, PX - 3.45, floor + 2.5, floor + 2.56, dz + 0.02, dz + 0.12);
-    B.box(M.aluminium, PX + 3.45, PX + 4.8, floor + 2.5, floor + 2.56, dz + 0.02, dz + 0.12);
-    for (const x of [-3.25, -3.1, 3.1, 3.25]) B.box(M.aluminium, PX + x - 0.02, PX + x + 0.02, floor + 0.9, floor + 1.9, dz + 0.14, dz + 0.2);
+    const GATE = 1.2, GATE_H = 2.6, GLASS_H = 3.7;
+    front.quad(M.glassShop, PX - 4.75, PX - GATE, floor, floor + GLASS_H, dz + 0.06);
+    front.quad(M.glassShop, PX + GATE, PX + 4.75, floor, floor + GLASS_H, dz + 0.06);
+    front.quad(M.glassShop, PX - GATE, PX + GATE, floor + GATE_H, floor + GLASS_H, dz + 0.06);
+    B.box(M.aluminium, PX - 4.8, PX + 4.8, floor + GLASS_H, floor + GLASS_H + 0.12, dz, dz + 0.14);
+    // vertical grey mullions; the two at the gate are the heavier jambs
+    for (const x of [-4.78, -3.58, -2.39, 2.39, 3.58, 4.78]) B.box(M.aluminium, PX + x - 0.04, PX + x + 0.04, floor, floor + GLASS_H, dz, dz + 0.14);
+    for (const x of [-GATE, GATE]) B.box(M.aluminium, PX + x - 0.07, PX + x + 0.07, floor, floor + GATE_H + 0.06, dz - 0.02, dz + 0.16);
+    // horizontal grey transoms across the whole wall, the upper one is the gate's head
+    B.box(M.aluminium, PX - 4.8, PX + 4.8, floor + GATE_H, floor + GATE_H + 0.1, dz, dz + 0.14);
+    B.box(M.aluminium, PX - 4.8, PX - GATE, floor + 1.3, floor + 1.36, dz + 0.02, dz + 0.12);
+    B.box(M.aluminium, PX + GATE, PX + 4.8, floor + 1.3, floor + 1.36, dz + 0.02, dz + 0.12);
+    B.box(M.aluminium, PX - 4.8, PX + 4.8, floor + 3.15, floor + 3.2, dz + 0.02, dz + 0.12);
+    // the glass is solid to walk into; only the gate is open
+    solid(PX - 5.4, PX - GATE, 0, 3.9, dz, dz + 0.2);
+    solid(PX + GATE, PX + 5.4, 0, 3.9, dz, dz + 0.2);
     // name band with the logo at its centre
     const bandH = 1.75;
     const nameTex = picture(Math.round((256 * W) / bandH / 2), 128, (g, w, h) => {
@@ -1154,20 +1170,27 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     for(let z=HE+.1;z<-12;z+=1.2) box(M.aluminium,-6,6,HALL_TOP-.015,HALL_TOP,z,z+.012);
     for(let x=-6;x<6;x+=1.2) box(M.aluminium,x,x+.012,HALL_TOP-.015,HALL_TOP,HE,-depth);
     for(const z of [-14,-18,-22,-26,-30,-34]) for(const x of [-2.5,2.5]) box(lamp,x-.4,x+.4,HALL_TOP-.04,HALL_TOP-.015,z-.4,z+.4);
-    // benches: four punched-metal seats a row. faceDir -1 = facing down the hall (-z), +1 = facing +x
+    // benches: four punched-metal seats a row. faceDir -1 = facing -z (ax x) or -x (ax z), +1 = facing +z / +x; backrests are perforated and reclined 11 deg
     function bench(cx,cz,ax,faceDir){
-      const L=2.66, T=.52;
+      const L=2.66, T=.52, BT=.055, BH=.51, TILT=11*Math.PI/180;
+      const back=(px,pz)=>{ // reclined perforated backrest hinged on the seat's rear edge
+        const s=-faceDir; // direction (along the other axis) the back leans towards
+        const m=new THREE.Matrix4().makeTranslation(px,.65,pz);
+        m.multiply(ax==="x"?new THREE.Matrix4().makeRotationX(s*TILT):new THREE.Matrix4().makeRotationZ(-s*TILT));
+        m.multiply(new THREE.Matrix4().makeTranslation(0,BH/2,0));
+        B.obox(punchedBack,m,ax==="x"?.62:BT,BH,ax==="x"?BT:.62);
+      };
       for(let i=0;i<4;i++){
         const u=-L/2+.02+i*.68;
         if(ax==="x"){
           const x=cx+u, z=cz-T/2;
           box(punched,x,x+.62,.58,.65,z,z+T);
-          box(punched,x,x+.62,.65,1.16,faceDir<0?z+T-.055:z,faceDir<0?z+T:z+.055);
+          back(PX+x+.31,cz-faceDir*(T/2-BT/2));
           box(M.aluminium,x+.28,x+.34,floor,.58,z+.2,z+.28);
         }else{
           const z=cz+u, x=cx-T/2;
           box(punched,x,x+T,.58,.65,z,z+.62);
-          box(punched,faceDir>0?x:x+T-.055,faceDir>0?x+.055:x+T,.65,1.16,z,z+.62);
+          back(PX+cx-faceDir*(T/2-BT/2),z+.31);
           box(M.aluminium,x+.2,x+.28,floor,.58,z+.28,z+.34);
         }
       }
@@ -1176,7 +1199,7 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     }
     for(const z of [-17.14,-15.24,-13.29]) bench(-3.87,z,"x",1);
     for(const z of [-17.14,-15.24,-13.19]) bench(3.87,z,"x",1);
-    for(const [x,z] of [[-5.17,-28.59],[-3.97,-28.64],[-2.77,-28.64],[-5.12,-24.09],[-3.92,-24.09],[-2.77,-24.09]]) bench(x,z,"z",1);
+    for(const [x,z] of [[-5.17,-28.59],[-3.97,-28.64],[-2.77,-28.64],[-5.12,-24.09],[-3.92,-24.09],[-2.77,-24.09]]) bench(x,z,"z",-1);
     for(const z of [-15,-21,-27,-33]) roomLight(0,4.2,z,26,20);
     // counter
     box(laminate,3.2,4.5,1.05,1.13,-28.6,-23);
