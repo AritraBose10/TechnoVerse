@@ -1197,9 +1197,9 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       if(ax==="x") solid(PX+cx-L/2,PX+cx+L/2,floor,1.16,cz-T/2,cz+T/2);
       else solid(PX+cx-T/2,PX+cx+T/2,floor,1.16,cz-L/2,cz+L/2);
     }
-    for(const z of [-17.14,-15.24,-13.29]) bench(-3.87,z,"x",1);
-    for(const z of [-17.14,-15.24,-13.19]) bench(3.87,z,"x",1);
-    for(const [x,z] of [[-5.17,-28.59],[-3.97,-28.64],[-2.77,-28.64],[-5.12,-24.09],[-3.92,-24.09],[-2.77,-24.09]]) bench(x,z,"z",-1);
+    for(const z of [-17.14,-15.24,-13.29]) bench(-3.87,z,"x",-1);
+    for(const z of [-17.14,-15.24,-13.19]) bench(3.87,z,"x",-1);
+    for(const [x,z] of [[-5.17,-28.59],[-3.97,-28.64],[-2.77,-28.64],[-5.12,-24.09],[-3.92,-24.09],[-2.77,-24.09]]) bench(x,z,"z",1);
     for(const z of [-15,-21,-27,-33]) roomLight(0,4.2,z,26,20);
     // counter
     box(laminate,3.2,4.5,1.05,1.13,-28.6,-23);
