@@ -1,0 +1,61 @@
+{
+  "source": "Street Number 2 Bidhannagar Locations (2).pdf (provided outside the repository)",
+  "imagery": "December 2022 Street View for refs 1-6; January 2026 for ref 7",
+  "frame": "TIU street frame from tiu-street.json; x decreases west from Times House",
+  "anchor": "Times House is already modeled at x -138..-98 and is not changed",
+  "cameraPositions": [
+    {
+      "reference": 1,
+      "page": 1,
+      "x": -563.3,
+      "z": 20.6,
+      "observation": "Western junction, median planting and green rail, shops beneath large trees"
+    },
+    {
+      "reference": 2,
+      "page": 1,
+      "x": -543.0,
+      "z": 20.7,
+      "observation": "Separate low shop bays, blue and tan awnings, white rail in front, mature tree canopy above"
+    },
+    {
+      "reference": 3,
+      "page": 2,
+      "x": -522.9,
+      "z": 20.6,
+      "observation": "Single-storey kiosks, open bays and white rail; large trunks obscure parts of the shops"
+    },
+    {
+      "reference": 4,
+      "page": 2,
+      "x": -480.0,
+      "z": 20.4,
+      "observation": "White fence with regularly spaced posts; planted median with green X rail"
+    },
+    {
+      "reference": 5,
+      "page": 3,
+      "x": -449.7,
+      "z": 20.3,
+      "observation": "White fence, median rail and mature shade tree"
+    },
+    {
+      "reference": 6,
+      "page": 3,
+      "x": -427.9,
+      "z": 20.7,
+      "observation": "Wide driveway gap, low blue guard building and temporary STOP/GO SLOW barricades"
+    },
+    {
+      "reference": 7,
+      "page": 4,
+      "x": -401.0,
+      "z": 20.5,
+      "observation": "Palms in median; low shop or guard frontage remains partly hidden behind trees and traffic"
+    }
+  ],
+  "method": "Camera coordinates come from the PDF's seven short links resolved to Street View latitude/longitude, then projected using the existing tiu-left-survey.json street frame. Object footprints and dimensions are visual estimates.",
+  "uncertainty": "The seven views locate cameras, not facade corners. Shop widths, fence transition, setbacks and hidden elevations are estimated. Existing mapped trees and median rail are reused; two clearly visible palms are added.",
+  "provenance": "Procedural meshes, existing materials and existing tree generator; no Street View imagery embedded.",
+  "validation": "Production views at the shop row, fence, driveway, seam and Times House captured in ignored tools/validate-out/tiu-west/. Geometry finite to 571.3 m inside the 600 m authored radius; +16,442 triangles, +0 materials; fence and shops collidable, driveway opening clear; no page errors on arrival captures."
+}

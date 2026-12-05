@@ -3,7 +3,7 @@
   "anchor": "osm:way/134101262",
   "frame": "Existing TIU street frame; metres, +x toward the north junction, +z toward the road",
   "placementStatus": "estimated",
-  "source": "20261201-1903-18.3906424.mp4; January 2026 Street View; tmkcpdf.pdf (left streetscape; data/world/tiu-left-survey.json)",
+  "source": "20261201-1903-18.3906424.mp4; January 2026 Street View; tmkcpdf.pdf (left streetscape; data/world/tiu-left-survey.json); Street Number 2 Bidhannagar Locations (2).pdf (far west; data/world/tiu-far-left-survey.json)",
   "campusTrees": [
     {
       "x": 93,
@@ -401,6 +401,41 @@
       "kind": "shrub",
       "scale": 1.9,
       "source": "haldia-gate reference frame (estimated)"
+    },
+    {
+      "x": -448,
+      "z": 17,
+      "kind": "palm",
+      "scale": 1.0,
+      "source": "Street Number 2 Bidhannagar Locations (2).pdf"
+    },
+    {
+      "x": -401,
+      "z": 17,
+      "kind": "palm",
+      "scale": 1.05,
+      "source": "Street Number 2 Bidhannagar Locations (2).pdf"
+    },
+    {
+      "x": -501,
+      "z": -6,
+      "kind": "rain",
+      "scale": 1.15,
+      "source": "Street Number 2 Bidhannagar Locations (2).pdf"
+    },
+    {
+      "x": -478,
+      "z": -7,
+      "kind": "neem",
+      "scale": 1.05,
+      "source": "Street Number 2 Bidhannagar Locations (2).pdf"
+    },
+    {
+      "x": -455,
+      "z": -6,
+      "kind": "rain",
+      "scale": 1.2,
+      "source": "Street Number 2 Bidhannagar Locations (2).pdf"
     }
   ],
   "items": [
@@ -822,6 +857,118 @@
         40
       ],
       "status": "observed"
+    },
+    {
+      "id": "west-shop-row",
+      "kind": "west-shops",
+      "x0": -571,
+      "x1": -511,
+      "z0": -14,
+      "z1": -3,
+      "source": "Street Number 2 Bidhannagar Locations (2).pdf",
+      "references": [
+        1,
+        2,
+        3
+      ],
+      "status": "estimated",
+      "replaceBuildingIds": [
+        "ov4",
+        "ov5",
+        "ov850"
+      ]
+    },
+    {
+      "id": "west-white-fence",
+      "kind": "west-fence",
+      "x0": -571,
+      "x1": -357.5,
+      "z": 2,
+      "gaps": [
+        [
+          -433,
+          -418
+        ]
+      ],
+      "source": "Street Number 2 Bidhannagar Locations (2).pdf",
+      "references": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "west-guard-block",
+      "kind": "west-guard",
+      "height": 3.2,
+      "source": "Street Number 2 Bidhannagar Locations (2).pdf",
+      "references": [
+        6,
+        7
+      ],
+      "status": "estimated",
+      "x0": -417,
+      "x1": -405,
+      "z0": -13,
+      "z1": -5
+    },
+    {
+      "id": "west-driveway-barricade-a",
+      "kind": "barricade",
+      "x": -429,
+      "z": 18.8,
+      "source": "Street Number 2 Bidhannagar Locations (2).pdf",
+      "references": [
+        6
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "west-driveway-barricade-b",
+      "kind": "barricade",
+      "x": -426,
+      "z": 18.8,
+      "source": "Street Number 2 Bidhannagar Locations (2).pdf",
+      "references": [
+        6
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "west-driveway-stop",
+      "kind": "board",
+      "x": -429,
+      "z": 18.8,
+      "y": 0.35,
+      "text": "STOP",
+      "source": "Street Number 2 Bidhannagar Locations (2).pdf",
+      "references": [
+        6
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "west-median-kerb",
+      "kind": "kerb-paint",
+      "x0": -571,
+      "x1": -322,
+      "source": "Street Number 2 Bidhannagar Locations (2).pdf",
+      "references": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "status": "estimated",
+      "edges": [
+        16.085,
+        17.915
+      ]
     },
     {
       "source": "tmkcpdf.pdf",

@@ -881,11 +881,13 @@ export function buildWorld({ RAPIER, scene, world, renderer, campus, makeLabel, 
   }
   const footprints = [tiuPts, tiuModel.footprint];
   // Surveyed buildings also reserve ground from the generic tree/prop scatter.
-  for (const item of tiuStreet?.items || []) if (["office", "utility", "tower"].includes(item.kind)) {
+  for (const item of tiuStreet?.items || []) if (["office", "utility", "tower", "west-shops", "west-guard"].includes(item.kind)) {
     footprints.push([[item.x0,item.z0],[item.x1,item.z0],[item.x1,item.z1],[item.x0,item.z1]].map(([x,z]) => local(x,z)));
   }
   // Driveway behind a compound gate stays clear of the random tree scatter and of surveyed palms.
-  const gateCorridors = (tiuStreet?.items || []).filter((i) => i.kind === "compound-gate").map((i) => ({ x0: i.x - i.width / 2 - 1, x1: i.x + i.width / 2 + 1, z0: i.z - 16, z1: i.z + 1 }));
+  const gateCorridors = (tiuStreet?.items || []).flatMap((i) => i.kind === "compound-gate"
+    ? [{ x0: i.x - i.width / 2 - 1, x1: i.x + i.width / 2 + 1, z0: i.z - 16, z1: i.z + 1 }]
+    : i.kind === "west-fence" ? (i.gaps || []).map(([x0, x1]) => ({ x0, x1, z0: -16, z1: i.z + 1 })) : []);
   for (const c of gateCorridors) footprints.push([[c.x0,c.z0],[c.x1,c.z0],[c.x1,c.z1],[c.x0,c.z1]].map(([x,z]) => local(x,z)));
   const streetReplacements = new Set((streetData?.items || []).flatMap((item) => {
     if (item.replaceBuildingIds) return item.replaceBuildingIds.map(String);

@@ -81,6 +81,35 @@ export function buildTIUStreet({ scene, data, mid, phi, materials: M, deferBox, 
         }
         boxCollider(a,b,0,h,z-0.2,z+0.2);
       }
+    } else if (item.kind === "west-shops") {
+      // The western junction has separate low shops and tarps behind the white rail (new PDF refs 1-3).
+      const { x0:a, x1:b, z0:c, z1:d } = item;
+      for (let x=a+0.5,k=0; x<b-1; x+=9.5,k++) {
+        const end=Math.min(x+7.8,b-0.4), awning=k%3===0?blue:k%3===1?tin:green;
+        B.box(M.concrete,x,end,0,3.05,c,d);
+        B.box(tin,x-0.25,end+0.25,3.05,3.35,c-0.3,d+0.5);
+        B.box(dark,x+0.3,end-0.3,0.5,2.4,d+0.02,d+0.08);
+        B.box(k%2?yellow:blue,x+0.25,end-0.25,2.45,2.95,d+0.09,d+0.13);
+        B.box(awning,x-0.3,end+0.3,2.35,2.5,d+0.1,d+1.3);
+        for (let q=0;q<4;q++) B.box(q%2?yellow:red,x+0.5+q*0.55,x+0.85+q*0.55,0.45,1.1+q%2*0.3,d+0.1,d+0.42);
+        boxCollider(x,end,0,3.35,c,d);
+      }
+    } else if (item.kind === "west-fence") {
+      // White rail and blue posts replace the solid boundary west of the existing shed (refs 4-7).
+      for (const [a,b] of runs(item)) {
+        B.box(M.concrete,a,b,0,0.5,item.z-0.2,item.z+0.2);
+        for (const y of [0.68,1.45,2.12]) B.box(white,a,b,y,y+0.08,item.z-0.05,item.z+0.05);
+        for (let x=a; x<b; x+=0.24) B.box(white,x,Math.min(x+0.035,b),0.5,2.2,item.z-0.035,item.z+0.035);
+        for (let x=a; x<b; x+=4.8) B.box(blue,x,Math.min(x+0.28,b),0,2.4,item.z-0.18,item.z+0.18);
+        boxCollider(a,b,0,2.2,item.z-0.2,item.z+0.2);
+      }
+    } else if (item.kind === "west-guard") {
+      const { x0:a,x1:b,z0:c,z1:d,height:h } = item;
+      B.box(blue,a,b,0,h,c,d);
+      B.box(tin,a-0.2,b+0.2,h,h+0.22,c-0.2,d+0.35);
+      B.box(dark,a+0.6,b-0.6,1.1,2.5,d+0.02,d+0.08);
+      for (let x=a+2;x<b-1;x+=2.6) B.box(white,x,x+0.08,1.1,2.5,d+0.08,d+0.12);
+      boxCollider(a,b,0,h,c,d);
     } else if (item.kind === "utility" || item.kind === "office") {
       const { x0:a,x1:b,z0:c,z1:d,height:h } = item, office=item.kind==="office";
       B.box(M.concrete,a,b,0,h,c,d);
