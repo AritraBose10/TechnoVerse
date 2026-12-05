@@ -1113,7 +1113,7 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     // ---- the hall: 12 m wide, from the entrance wall (z -11.5) to z -36.1 ----
     barrier(cream,-6,6,0,floor,HE,-depth);
     box(acoustic,-6,6,HALL_TOP,HALL_TOP+.15,HE,-depth);
-    const SEM=[-21.8,-17.6,2.65], FMD=[-32.5,-31.3,2.1]; // conference hall double doors and the facility manager's door, both in the right wall
+    const SEM=[-22.6,-18.4,2.65], FMD=[-32.5,-31.3,2.1]; // conference hall double doors and the facility manager's door, both in the right wall
     wall("x",-6,HE,-depth,HALL_TOP,walnut);
     wall("x",6,HE,-depth,HALL_TOP,walnut,[SEM,FMD]);
     wall("z",HE+TH,-6,6,HALL_TOP,walnut);
@@ -1148,7 +1148,7 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       box(ledM,5.8,5.82,1.46,1.48,z+.05,z+.07);
     }
     for(const z of [-21,-23.5,-26]) panel("portrait",1.45,1.65,PX-6+.14,2.24,z,Math.PI/2);
-    for(const z of [-28,-25.5,-23]) panel("portrait",1.45,1.65,PX+6-.14,2.24,z,-Math.PI/2);
+    for(const z of [-29.5,-27,-24.5]) panel("portrait",1.45,1.65,PX+6-.14,2.24,z,-Math.PI/2);
     barrier(M.frameDark,-5.7,-5.32,floor,1.91,-13.835,-13.085);
     board(lettering("OPAC",.7,.3,{color:"#ffffff",bg:"#31345d"}),.7,.3,PX-5.31,1.72,-13.46,Math.PI/2);
     for(let z=HE+.1;z<-12;z+=1.2) box(M.aluminium,-6,6,HALL_TOP-.015,HALL_TOP,z,z+.012);
@@ -1211,32 +1211,39 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
       roomLight(8.2,2.6,-32.7,5,9);
     }
 
-    // ---- conference hall: 14 x 18 m behind the hall's right wall ----
+    // ---- conference hall: 15 m deep, 18 m wide, plus a 6 m bay behind it (z -35.9..-30) past the FM office ----
     {
-      const x0=6.09,x1=20.2,z0=-30,z1=-12.2,H=4.6;
+      const x0=6.09,x1=21.2,z0=-30,z1=-12.2,zr=-35.9,XE=10.45,H=4.6;
       const carpet=finish(0x5b4e45), velvet=finish(0x8e0f24), chairRed=finish(0xa3112b), trim=finish(0xcdbd96);
       velvet.roughness=.97;
       barrier(carpet,x0,x1,0,floor,z0,z1);
+      barrier(carpet,XE,x1,0,floor,zr,z0);
       box(acoustic,x0,x1+.18,H,H+.15,z0-.18,z1+.18);
-      wall("x",x1+TH,z0-.18,z1+.18,H,M.plasterCream); // east wall
-      wall("z",z0-TH,x0,x1+.18,H,M.plasterCream); // north (rear) wall
+      box(acoustic,XE,x1+.18,H,H+.15,zr-.18,z0-.18);
+      wall("x",x1+TH,zr-.18,z1+.18,H,M.plasterCream); // east wall
+      wall("z",z0-TH,x0,XE,H,M.plasterCream); // wall behind the stage
+      wall("x",XE,zr-.18,z0,H,M.plasterCream); // west side of the rear bay (against the FM office)
+      wall("z",zr-TH,XE,x1+.18,H,M.plasterCream); // rear wall
       wall("z",z1,x0,x1+.18,H,M.plasterCream); // south wall: also the back of the admissions office
-      for(const z of [-27,-22,-17,-14]) for(const x of [9,13,17]) box(lamp,x-.4,x+.4,H-.04,H,z-.4,z+.4);
-      roomLight(10,H-.7,-24,9,18); roomLight(16,H-.7,-17,9,18);
-      // stage: a 3 inch riser in red velvet, the screen on the wall behind it (cut short where the door is), the podium
-      barrier(velvet,6.4,10.1,floor,floor+.076,-26.5,-19.5);
-      box(M.black,x0,x0+.1,.95,3.65,-26.6,-21.8);
-      board(lettering("TECHNO INDIA UNIVERSITY",4.4,2.5,{color:"#1f2a5a",bg:"#f2f2ee",shadow:null}),4.4,2.5,PX+x0+.11,2.3,-24.2,Math.PI/2,{emissive:.3});
-      barrier(walnut,7.3,8.3,floor,floor+.95,-26.7,-25.7);
-      box(walnut,7.22,8.38,floor+.95,floor+1.1,-26.78,-25.62);
+      for(const z of [-33,-27,-22,-17,-14]) for(const x of [9,13,17]) if(z>-30||x>XE) box(lamp,x-.4,x+.4,H-.04,H,z-.4,z+.4);
+      roomLight(10,H-.7,-24,9,18); roomLight(16,H-.7,-17,9,18); roomLight(15,H-.7,-31,9,18);
+      // stage: a 0.75 m riser in red velvet with two steps, to the rear of the door; the screen on the wall behind it
+      const SH=.75;
+      barrier(velvet,6.4,10.1,floor,floor+SH,-29.8,-23.4);
+      barrier(velvet,10.1,10.5,floor,floor+SH*2/3,-27.6,-25.6);
+      barrier(velvet,10.5,10.9,floor,floor+SH/3,-27.6,-25.6);
+      box(M.black,x0,x0+.1,floor+SH+.9,floor+SH+3.45,-29.0,-24.2);
+      board(lettering("TECHNO INDIA UNIVERSITY",4.4,2.5,{color:"#1f2a5a",bg:"#f2f2ee",shadow:null}),4.4,2.5,PX+x0+.11,floor+SH+2.1,-26.6,Math.PI/2,{emissive:.3});
+      barrier(walnut,7.3,8.3,floor+SH,floor+SH+.95,-27.1,-26.1);
+      box(walnut,7.22,8.38,floor+SH+.95,floor+SH+1.1,-27.18,-26.02);
       // registration desk just inside the door (rotated 90 deg in the plan)
       barrier(laminate,7.2,10.0,floor+.71,floor+.75,-17.7,-16.5);
       for(const z of [-17.6,-16.6]) for(const x of [7.3,9.9]) box(oak,x-.04,x+.04,floor,floor+.71,z-.04,z+.04);
-      // 260 chairs in two blocks facing the screen: red, with a dark cream border
-      for(const [bz0,bz1] of [[-28.85,-21.95],[-20.45,-13.55]]){
-        for(let r=0;r<10;r++){
-          const x=10.7+r*.9;
-          for(let c=0;c<13;c++){
+      // 256 chairs in two blocks facing the screen, a 1.2 m aisle on the stage axis: red, with a dark cream border
+      for(const [bz0,bz1] of [[-35.68,-27.2],[-26,-17.52]]){
+        for(let r=0;r<8;r++){
+          const x=12.6+r*.9;
+          for(let c=0;c<16;c++){
             const z=bz0+.03+c*.53;
             box(trim,x,x+.46,floor+.4,floor+.46,z,z+.5);
             box(chairRed,x+.03,x+.43,floor+.4,floor+.49,z+.03,z+.47);
@@ -1246,7 +1253,7 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
             box(M.frameDark,x+.18,x+.26,floor,floor+.4,z+.21,z+.29);
           }
         }
-        solid(PX+10.6,PX+19.6,floor,floor+.95,bz0,bz1);
+        solid(PX+12.5,PX+19.9,floor,floor+.95,bz0,bz1);
       }
     }
 
