@@ -1137,9 +1137,14 @@ export function buildTIU({ RAPIER, world, scene, renderer, mid, phi, places }) {
     const SEM=[-22.6,-18.4,2.65], FMD=[-32.5,-31.3,2.1]; // conference hall double doors and the facility manager's door, both in the right wall
     wall("x",-6,HE,-depth,HALL_TOP,walnut);
     wall("x",6,HE,-depth,HALL_TOP,walnut,[SEM,FMD]);
-    wall("z",HE+TH,-6,6,HALL_TOP,walnut);
+    const REAR=[-1.2,1.2,2.6]; // rear gate: 2.4 m wide, 2.6 m high, open, cut into the end wall (x, local to the hall axis)
+    wall("z",HE+TH,-6,6,HALL_TOP,walnut,[REAR]);
+    // grey aluminium frame round the rear gate, same family as the front glass wall
+    box(M.aluminium,REAR[0]-.07,REAR[0]+.07,floor,REAR[2]+.1,HE-.02,HE+.2);
+    box(M.aluminium,REAR[1]-.07,REAR[1]+.07,floor,REAR[2]+.1,HE-.02,HE+.2);
+    box(M.aluminium,REAR[0]-.07,REAR[1]+.07,REAR[2],REAR[2]+.1,HE-.02,HE+.2);
     // outside the part that sticks out behind the building: cream plaster skin and a roof slab
-    box(M.plasterCream,-6.2,-6.09,0,HALL_TOP+.3,HE-.1,ZB); box(M.plasterCream,6.09,6.2,0,HALL_TOP+.3,HE-.1,ZB); box(M.plasterCream,-6.2,6.2,0,HALL_TOP+.3,HE-.1,HE);
+    box(M.plasterCream,-6.2,-6.09,0,HALL_TOP+.3,HE-.1,ZB); box(M.plasterCream,6.09,6.2,0,HALL_TOP+.3,HE-.1,ZB); box(M.plasterCream,-6.2,REAR[0],0,HALL_TOP+.3,HE-.1,HE); box(M.plasterCream,REAR[1],6.2,0,HALL_TOP+.3,HE-.1,HE); box(M.plasterCream,REAR[0],REAR[1],REAR[2],HALL_TOP+.3,HE-.1,HE);
     box(M.roofSlab,-6.2,6.2,HALL_TOP+.15,HALL_TOP+.3,HE-.1,ZB);
     box(M.frameWhite,-6.11,-5.89,floor,1.25,HE,-depth);
     for(const [a,b] of [[HE,FMD[0]],[FMD[1],SEM[0]],[SEM[1],-depth]]) box(M.frameWhite,5.89,6.11,floor,1.25,a,b);
